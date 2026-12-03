@@ -19,15 +19,18 @@ All screenshots show a made-up client, "Summit Storage": four storage properties
 9. [Accounts](#9-accounts)
 10. [Groupings](#10-groupings)
 11. [The binder](#11-the-binder)
-12. [Prior years and rolling forward](#12-prior-years-and-rolling-forward)
-13. [Reports and exports](#13-reports-and-exports)
-14. [Saving, undo, backups and the data check](#14-saving-undo-backups-and-the-data-check)
-15. [The JSON file](#15-the-json-file)
-16. [The command line](#16-the-command-line)
-17. [Menus and shortcuts](#17-menus-and-shortcuts)
-18. [Where things are kept](#18-where-things-are-kept)
-19. [For AI assistants and scripts](#19-for-ai-assistants-and-scripts)
-20. [Troubleshooting](#20-troubleshooting)
+12. [Notes](#12-notes)
+13. [Prior years and rolling forward](#13-prior-years-and-rolling-forward)
+14. [Reports and exports](#14-reports-and-exports)
+15. [Tools: Claude inside TB Tool](#15-tools-claude-inside-tb-tool)
+16. [Claude working on the whole client](#16-claude-working-on-the-whole-client)
+17. [Saving, undo, backups and the data check](#17-saving-undo-backups-and-the-data-check)
+18. [The JSON file](#18-the-json-file)
+19. [The command line](#19-the-command-line)
+20. [Menus and shortcuts](#20-menus-and-shortcuts)
+21. [Where things are kept](#21-where-things-are-kept)
+22. [For AI assistants and scripts](#22-for-ai-assistants-and-scripts)
+23. [Troubleshooting](#23-troubleshooting)
 
 ---
 
@@ -55,7 +58,7 @@ consolidation simply has one column.
 `"fileType": "trial-balance"`. Everything described in this manual is stored in it except
 standard grouping lists, binder layouts, saved import layouts, saved filters and window
 positions, which are preferences of the app on your Mac
-([section 18](#18-where-things-are-kept)).
+([section 21](#21-where-things-are-kept)).
 
 **Trial balances.** A file holds any number of sibling trial balances (the sidebar lists them).
 Each one stores its *unadjusted* balances: what you imported or typed. Nothing else about a
@@ -104,7 +107,7 @@ it forward with the trial balance ([section 11](#11-the-binder)).
 
 **The paper trail.** Every change to a file is written to a change log inside it, with who made
 it, on which Mac, and when. Workpapers are signed off as prepared, reviewed and second reviewed
-the same way ([section 14](#14-saving-undo-backups-and-the-data-check)).
+the same way ([section 17](#17-saving-undo-backups-and-the-data-check)).
 
 **The current year and prior periods.** The year of the file's year end is the current year.
 Prior years' closing balances can be stored beside it and are shown as **PP1** (one year
@@ -162,8 +165,8 @@ The sidebar holds:
 - **Binder**: the folders and workpapers in the trial balance's folder, with a count of what
   needs attention ([section 11](#11-the-binder)).
 - **Change Log**: every change made to the file
-  ([section 14](#14-saving-undo-backups-and-the-data-check)).
-- At the bottom, the **data check** ([section 14](#14-saving-undo-backups-and-the-data-check)).
+  ([section 17](#17-saving-undo-backups-and-the-data-check)).
+- At the bottom, the **data check** ([section 17](#17-saving-undo-backups-and-the-data-check)).
 
 The toolbar holds **New Entry**, **Import**, **Quick Export**, **Roll Forward**, and the gear
 for **Trial Balance Settings**.
@@ -201,14 +204,14 @@ that folder becomes the binder ([section 11](#11-the-binder)).
 The binder folders are made only in a folder that is empty of folders. If the place you choose
 already has folders in it, or is a general folder such as the Desktop or Documents, none are
 made and the status line says so. A file made by **rolling forward** never uses the layout: it
-takes last year's folders ([section 12](#12-prior-years-and-rolling-forward)).
+takes last year's folders ([section 13](#13-prior-years-and-rolling-forward)).
 
 ### Changing it later
 
 File ▸ **Trial Balance Settings…** (⇧⌘, or the toolbar gear) opens the same form for the open
 file, plus the file's location, its grouping list's name, and the file it was rolled forward
 from. Changing the year does not move any balances; it only changes which stored years count as
-prior. To start the next year, roll forward ([section 12](#12-prior-years-and-rolling-forward)).
+prior. To start the next year, roll forward ([section 13](#13-prior-years-and-rolling-forward)).
 
 ![Trial balance settings](images/file-settings.png)
 
@@ -454,7 +457,7 @@ clicking a heading while By Grouping is on turns By Grouping off: the button goe
 unselected and you get the plain list, sorted by the column you clicked. Click By Grouping
 again to return to the groupings. The same layout is available for
 export as the Single Trial Balance report with **By grouping** ticked
-([section 13](#13-reports-and-exports)).
+([section 14](#14-reports-and-exports)).
 
 ### A trial balance's name and activity number
 
@@ -509,6 +512,14 @@ Every trial balance, consolidation, report, activity and grouping grid behaves t
 
 - **Totals are pinned at the bottom**, the way the headings are pinned at the top. They stay
   under their columns as you scroll sideways.
+- **The account and its name stay on the left.** The first columns of every grid are frozen,
+  like frozen panes in Excel: scroll sideways through the amounts and the account number and
+  name stay where they are, with a line down their right edge. On a trial balance that is
+  Account and Name; on a report it is the leading text columns (the index or code, and the
+  name). The pinned totals follow the same split. How many columns stay is set in the Columns
+  list, below. The Excel exports freeze the same columns ([section 14](#14-reports-and-exports)).
+
+  ![The account number and name stay put while the amounts scroll](images/frozen-columns.png)
 - **Filter box**: type any words; rows containing all of them (in any column) remain, and a
   total of the rows shown appears.
 - **Leaving a search box.** Every search and filter box in the app works the same way: press
@@ -536,9 +547,23 @@ Every trial balance, consolidation, report, activity and grouping grid behaves t
 - **Sorting**: click a heading. Click again to reverse. A third click returns to chart order.
   Section and subtotal rows drop out while a grid is sorted or filtered.
 - **Columns**: each starts as narrow as it can be while showing everything in it. Drag an edge
-  to resize, double-click an edge to fit that column, drag a heading to reorder. Right-click a
-  heading to hide or show columns, **Fit Column Widths to Content**, or **Reset Column Order**.
-  What you change is remembered per screen, through switching screens and quitting.
+  to resize, double-click an edge to fit that column, drag a heading to reorder. What you
+  change is remembered per screen, through switching screens and quitting.
+- **The Columns list.** The **Columns** button beside Filters opens a checklist of every
+  column on the grid. Tick the ones to show and untick the ones to hide, as many as you like
+  in one go; the grid changes as you tick.
+
+  ![The Columns checklist](images/columns-list.png)
+
+  - **Show All** brings every column back. **Hide All Amounts** unticks every amount column,
+    so you can tick just the two or three you want to compare.
+  - **Keep the first N columns in view** sets how many columns are frozen on the left, from
+    none to six. A pin marks the ones that are.
+  - **Fit Widths to Content** and **Reset Order** undo your resizing and reordering.
+  - Right-clicking a heading still offers the same choices one column at a time.
+- **Notes.** Right-click any row and choose **Add Note…** to leave a note on it. A row with a
+  note carries a small orange corner in its first cell (grey once every note on it is
+  cleared), and its right-click menu lists the notes to open. See [section 12](#12-notes).
 - **The total of a selection.** Select two or more rows (⇧-click for a run, ⌘-click to add or
   remove one) and rest the pointer on them: a small panel shows what the selected rows add up
   to **in every amount column**, with the number of rows. Move the pointer off the selection,
@@ -555,6 +580,26 @@ Every trial balance, consolidation, report, activity and grouping grid behaves t
 - **Hide zero rows** is one switch for the whole app. It appears on every trial balance and
   report screen and under View ▸ Hide Zero Balance Rows (⇧⌘0). The workbook export follows it.
 
+### Zooming in and out
+
+**View ▸ Zoom In (⌘+)** and **Zoom Out (⌘-)** make everything in the working area larger or
+smaller, from 50% to 200%; **Actual Size (⌘0)** goes back to 100%. ⌘= zooms in too, so you
+don't need the Shift key. The zoom applies to every screen and to every other window (an
+entry, a note, the settings), and is remembered. The sidebar, the toolbar and the menus stay
+their own size. The status bar at the bottom says what the zoom is when you change it.
+
+![The consolidated trial balance at 150%](images/zoom.png)
+
+A zoomed page is laid out again for the room it has, as it would be in a smaller or larger
+window, so nothing is cut off: at 150% a grid shows fewer rows and columns and scrolls for the
+rest.
+
+### Windows of any size
+
+Every window, the main one included, can be made any size, however small. When a window is
+too small to show a screen properly (or the zoom makes it so), the screen scrolls in both
+directions rather than squeezing or cutting off its controls.
+
 **Column widths are the same everywhere.** The Accounts and Grouping List screens, and the
 binder's All Files view, follow the same rule as the grids: every column starts at the
 narrowest width that shows its heading and everything in it, and a column you resize by hand
@@ -570,7 +615,7 @@ size: it sets each entry out in full, as the report does.)
 ![The journal entries screen](images/journal-entries.png)
 
 The Journal Entries screen shows every entry in full, set out the way the Journal Entries
-report prints it ([section 13](#13-reports-and-exports)): a heading for each kind of entry,
+report prints it ([section 14](#14-reports-and-exports)): a heading for each kind of entry,
 then each entry on its own with its number, date and description across the top, its
 references (click one to open the workpaper), its lines, and its total. Nothing is cut short
 and nothing has to be opened to be read. Each kind ends with its total, and the screen with
@@ -622,7 +667,7 @@ or ⌘J (adjusting), ⇧⌘J (reclassifying), ⌥⌘J (tax-only), ⌃⌘J (elimi
 - **Posts to**: the trial balance, for an adjusting or tax-only entry. A reclassifying or
   eliminating entry has a trial balance picker on every line instead.
 - **Next year**: what a roll forward does with this entry
-  ([section 12](#12-prior-years-and-rolling-forward)).
+  ([section 13](#13-prior-years-and-rolling-forward)).
 - **Lines**: account, debit or credit, memo. **Add Line** (⌘L) adds a line that starts with
   whatever amount would balance the entry, **and puts the cursor in the new line's account
   field**, ready to type. Tabbing from the last memo lands on Add Line, and **Return presses
@@ -856,8 +901,9 @@ review every suggestion first.
 Open it from the Accounts screen (**Group with AI…**), from the ungrouped-accounts banner
 (**Suggest Groupings with AI…**), or File ▸ Group Ungrouped Accounts with AI… (⌥⌘G).
 
-**This is the one thing in TB Tool that sends data off your Mac**, and only when you press
-Send. It needs an Anthropic API key of your own; see *The API key* below.
+**This sends data off your Mac**, and only when you press Send. (The tie-out in
+[section 15](#15-tools-claude-inside-tb-tool) is the other tool that does, with the same key.)
+It needs an Anthropic API key of your own; see *The API key* below.
 
 **1. Choose what to send.**
 
@@ -1270,7 +1316,7 @@ Either way you are shown the folders that will be made, and asked, first.
 ### Placeholders
 
 A placeholder holds a place, and an index, for a document that has not arrived. A roll forward
-leaves them ([section 12](#12-prior-years-and-rolling-forward)), and you can make one yourself:
+leaves them ([section 13](#13-prior-years-and-rolling-forward)), and you can make one yourself:
 **New ▸ New Placeholder…** with a folder or one of its files selected, or right-click a folder
 ▸ **New Placeholder Here…**. Give the document's name; the index is filled in with the
 folder's next one (change it, or empty it for none). The file made is
@@ -1424,11 +1470,11 @@ Every file has three marks at the right of its row: **P** (prepared), **R** (rev
 - Any of the three can be made in any order and by anyone using the file; the record says who.
 - Placeholders and folders have no marks.
 - Every mark made or removed is a line in the change log, so a removed mark is not a lost one
-  ([section 14](#14-saving-undo-backups-and-the-data-check)).
+  ([section 17](#17-saving-undo-backups-and-the-data-check)).
 
 Sign-offs are stored in the trial balance file, not on the workpaper, so they do not depend on
 Finder tags. The **Workpaper Sign-offs** report lists them
-([section 13](#13-reports-and-exports)). They do **not** roll forward: next year's binder
+([section 14](#14-reports-and-exports)). They do **not** roll forward: next year's binder
 starts with nothing signed off.
 
 ### Setting one index
@@ -1456,7 +1502,82 @@ entry references and sign-offs follow every rename and move. ⌘Z puts the names
 is refused, with nothing changed, if a file of the target name is already there. Each one is a
 line in the change log, listing every file renamed.
 
-## 12. Prior years and rolling forward
+## 12. Notes
+
+A note is something you want to remember, or want someone else to see, attached to the thing
+it is about: "agree to the county statement", "client to send the 2026 additions", "why is
+this up 40%?". Notes are kept in the trial balance file, so they travel with it.
+
+### Leaving a note
+
+**Right-click and choose Add Note…** on:
+
+- any line of a trial balance, the consolidation, a report, a grouping's accounts or an
+  account's activity: an account, a grouping, a total or a heading;
+- a journal entry, on the Journal Entries screen;
+- a file in the binder;
+- an account on the Accounts screen, or a grouping on the Grouping List screen;
+- a trial balance, in the sidebar;
+- a line of the change log.
+
+**New Note** on the Notes screen writes a note about the file as a whole.
+
+![Writing a note](images/note.png)
+
+- The note is written in **Markdown**: `# headings`, `**bold**`, `*italic*`, `- lists`,
+  `1. numbered lists`, `- [ ]` checklists, `> quotes`, `` `code` `` and links. **Write**,
+  **Both** and **Read** choose whether you see what you type, how it reads, or the two side by
+  side. In Read, clicking a checklist box ticks it.
+- It is stamped with **who wrote it and when**, and again when it is edited.
+- **Clear** marks it as dealt with, with who cleared it and when. A cleared note is kept, shows
+  greyed, and can be reopened.
+- **Roll forward to next year** takes it into next year's file at the next roll forward
+  ([section 13](#13-prior-years-and-rolling-forward)). It is off unless you tick it.
+- **Save** is ⌘Return. **Delete…** removes the note; like everything else, that can be undone.
+- The line at the top says what the note is on. Click it to go there.
+
+**Where a note shows.** A note on an account or grouping left in one trial balance shows on
+that line there and wherever trial balances are added together (the consolidation, the
+reports). A note left on the line in the consolidation shows in every trial balance. A note on
+a total or a heading belongs to that line of that screen.
+
+Notes follow what they are on: renumber an account, or rename or move a binder file (in the
+app), and the note stays with it. If the account, entry or file is later deleted, the note is
+kept and the Notes screen marks it *no longer in the file*.
+
+### The Notes screen
+
+**Notes** in the sidebar lists every note in the file, with a count of the open ones.
+
+![The Notes screen](images/notes.png)
+
+- **Search** finds words in the note, in what it is on, or in who wrote it.
+- **Open / Cleared / All**, **On** (accounts, groupings, journal entries, binder files, trial
+  balances, report lines, general), **Trial balance** and **Rolling forward** narrow the list.
+- **The circle** at the left of each row clears the note, or reopens it.
+- **Where** is a link: click it and you are taken to the line, entry or file the note is on,
+  with it selected.
+- **Wrap notes** shows each note in full, laid out as Markdown, the way a Notion table wraps a
+  cell. Switch it off for one line per note.
+- **Columns** are resized by dragging the edge of a heading, and sorted by clicking one.
+- The **Rolls forward** checkbox on each row sets whether that note goes into next year's file.
+- Double-click a row to open the note. Select several (⌘-click, ⇧-click) and right-click to
+  clear, reopen, set rolling forward, or delete them together.
+- **Export** writes the list shown as Excel, CSV, JSON or PDF, or copies it.
+
+Every note added, edited, cleared, reopened or deleted is a line in the change log
+([section 17](#17-saving-undo-backups-and-the-data-check)).
+
+### Notes and rolling forward
+
+When you roll a file forward, the notes with **Roll forward to next year** ticked go into next
+year's file, and the rest stay behind with the year they were written in. **A rolled note
+arrives open, even if it was cleared this year**: a cleared "confirm the lender balance" is
+this year's work done, and next year's still to do. It keeps its text, shows the year it came
+from, and stays set to roll forward again. The Roll Forward window says how many notes will
+roll and how many stay, with a link to the Notes screen to change which.
+
+## 13. Prior years and rolling forward
 
 ### Prior periods
 
@@ -1502,6 +1623,8 @@ What the new file holds:
   the balance sheet carried forward, with income and expense accounts starting at zero and
   their net closed into the equity account you choose.
 - **Journal entries**, according to each entry's *Next year* setting.
+- **Notes** that are set to roll forward, each one open again
+  ([section 12](#12-notes)).
 
 ### What happens to each journal entry
 
@@ -1553,7 +1676,7 @@ each file has a choice:
 When it is done, a message says how many folders were created, how many files rolled forward
 and how many placeholders were left, and offers to open the new year's file.
 
-## 13. Reports and exports
+## 14. Reports and exports
 
 ![Reports and exports](images/reports.png)
 
@@ -1652,8 +1775,10 @@ Like the other balance screens, the reports include an entry that is being typed
   program.
 
   ![A report exported with shaded groupings](images/export-shading.png)
-- The heading and column titles are frozen and repeat on every printed page; pages are
-  landscape and fit to width, with the sheet name and page number in the footer.
+- The heading and column titles are frozen, and so are the leading columns (the account
+  number and name, or a report's index and name), so they stay in view as you scroll down or
+  across in Excel. The headings repeat on every printed page; pages are landscape and fit to
+  width, with the sheet name and page number in the footer.
 - The **Data** sheet has no heading: one header row and one record per row, so it pivots.
 
 **What a PDF export looks like:**
@@ -1678,7 +1803,165 @@ the report's title and heading and a `rows` array of records keyed by column tit
 subtotal rows. Amounts in every export are
 plain signed numbers: debits positive, credits negative.
 
-## 14. Saving, undo, backups and the data check
+## 15. Tools: Claude inside TB Tool
+
+**Tools** in the sidebar gathers the work Claude can do on the open file, the connection that
+lets Claude work on a whole client, and exports for tax software.
+
+![The Tools screen](images/tools.png)
+
+The two tools in this section call Anthropic's API **with your own API key** (TB Tool ▸
+Settings ▸ AI; it is kept in the Mac's Keychain). Each shows you exactly what will be sent,
+sends only when you press the button, and shows you the result to review before anything in
+the file changes.
+
+- **Group Accounts with AI** is described in [section 9](#9-accounts).
+- **Tie Out to Prior-Year Return** is below.
+- **Export to CCH Access Tax (.dat)** is greyed out and marked **Coming Soon**. It will
+  convert the whole trial balance into a `.dat` file that CCH Access Tax imports as a
+  ready-to-go tax file. It does nothing yet.
+
+### Tying out to the prior-year return
+
+The first thing to prove in a new year is that the books open where last year's return closed:
+that Schedule L's end-of-year balances are the books' beginning balances, and above all that
+**capital (or retained earnings) per the return ties to beginning equity per the books**.
+**Tools ▸ Tie Out…** (File ▸ Tie Out to Prior-Year Return with AI…, ⌥⌘T) has Claude do that
+roll-forward.
+
+![Choosing what to send](images/tie-out-choose.png)
+
+**What you choose**
+
+- **The prior-year return, as a PDF. This is required.** TB Tool offers the files in the
+  binder that look like one (in *PY Tax Returns*, or named for the form and year) and
+  **Choose a File on This Mac…** for one that is elsewhere. A scanned return is fine. A
+  password-protected PDF can't be read.
+- **Pages to send** (optional). A long return can be cut to the pages that matter, for example
+  `1-6, 22`: the first pages and Schedules L, M-1 and M-2. Fewer pages cost less and read
+  faster. The limit is 600 pages and about 22 MB.
+- **The return covers**: all the trial balances together, or one of them.
+- **Optional files** that show the books' beginning balances:
+  - the **current-year general ledger**;
+  - a **prior-year trial balance**;
+  - a **current-year trial balance that shows beginning-of-year balances**;
+  - **any other files** from the binder you think will help (a depreciation schedule, a
+    capital account rollforward).
+
+  Spreadsheets and CSVs are sent as text; PDFs as they are.
+
+Along with the files, TB Tool sends the chart of accounts with each account's grouping, the
+prior-year closing balances and current-year balances it holds, and the journal entries
+already posted this year. The window shows an estimate of the size before you send. **A tax
+return holds the taxpayer's ID number and the owners' names: check your firm's policy before
+sending one.**
+
+**What comes back**
+
+Reading a return takes a few minutes. Nothing in the file changes while you wait, and **Stop**
+abandons it.
+
+![The tie-out, ready to review](images/tie-out-review.png)
+
+- **Capital per the return, capital per the books, and the difference**, at the top.
+- **A line for every Schedule L line**: per the return, per the books, the difference, what
+  the proposed entries explain, and what is left **unexplained**. Where the books were read
+  from the file's own prior-year balances, TB Tool recomputes the books side itself rather
+  than take Claude's arithmetic, and says so if the two differ.
+- **Proposed journal entries**, only where Claude could see what happened with **high or
+  medium confidence** (the return shows more accumulated depreciation than the books; a
+  receivable was written off on the return). Each says why. There are no plug entries: a
+  difference Claude can't explain is left as a difference.
+- **Any variance still unexplained is listed line by line**, so you know where to look.
+- A summary in words, and warnings (the return is for a different year; a figure could not be
+  read).
+
+**What you do with it**
+
+- **Tick the entries to post.** High-confidence entries start ticked and medium ones unticked.
+  **Post N Entries** posts them as adjusting entries dated the year end, numbered in sequence,
+  with the return attached as a reference when it is in the binder. The table updates to show
+  what is still unexplained. Posting is one step in Undo.
+- **Keep as a Note** saves the whole tie-out as a note on the file, so the reviewer sees it.
+- **Save as Excel…** writes the line-by-line table and the proposed entries as a workbook.
+- Or just read it and **Close**. Nothing is kept unless you post, keep or save.
+
+The request and anything posted are lines in the change log, naming the files that were sent.
+Treat the result as a first-year's work: check the return's figures and every entry.
+
+## 16. Claude working on the whole client
+
+Section 15's tools work on the file that is open, one request at a time. This is the other
+way round: **you start a chat in Claude, point it at a client's folder, and Claude does the
+work**, across every year and every binder in that folder, with the same engine the app uses.
+
+It has two parts, both of which come with the app:
+
+- **The connection** (`tbmcp`, an MCP server). It gives Claude about sixty tools named
+  `tb_…`: find the files in a folder, read trial balances, reports and workpapers, import
+  trial balances, group accounts, post and edit journal entries, file, index, rename and sign
+  off workpapers, leave and clear notes, roll a year forward, run the data check, and export.
+- **The skill** (`tb-tool`). It teaches Claude how the files are laid out, what the ideas
+  mean, the usual order of work, and the house rules (run the check after changes, never edit
+  the JSON directly, say what was changed, ask before removing work).
+
+### Setting it up
+
+Open **Tools** in the sidebar. Under **Claude, working on the whole client**:
+
+![Connecting Claude](images/claude-connect.png)
+
+1. **Where Claude may work.** Choose the folder your clients' folders are in. Claude is then
+   confined to it: the connection refuses any path outside. (Left at *Any Folder*, it works
+   wherever it is pointed.)
+2. **Claude (the desktop app) ▸ Connect.** This adds TB Tool to the Claude app's list of local
+   servers, keeping whatever else is in its settings (the settings file as it was is kept
+   beside it). **Quit Claude and open it again.** The Claude app must have been opened once on
+   this Mac first.
+3. **Claude Code ▸ Copy Command**, if you use Claude Code: paste the command into Terminal and
+   run it once.
+4. **The TB Tool skill.** **Install for Claude Code** puts it in your skills folder. For the
+   Claude app, **Save as ZIP…** and upload the ZIP under Customize ▸ Skills.
+
+Nothing on your Mac is changed until you press one of these buttons, and **Disconnect** takes
+the connection out again. If you move the app, press **Update** so Claude looks in the new
+place. The same setup by hand, and the full list of tools, is in
+[`claude/README.md`](../claude/README.md).
+
+### Using it
+
+Start a new chat and say which client and what you want:
+
+> Work in ~/Clients/[SS1] Summit Storage, LLC. Roll 2026 forward to 2027, import the five
+> trial balances in 2027's Client Financials folder, group anything new, and tell me what
+> doesn't tie.
+
+Claude finds the trial balance files in the folder, reads what it needs, and makes changes
+through the tools. What to expect:
+
+- **The app's rules apply.** An entry that doesn't balance, or names an account that isn't in
+  the chart, is refused, and Claude is told why in the same words the app uses.
+- **Everything is logged as Claude's.** Each change is a line in the change log under "Claude
+  (MCP) for" and your name, saying what changed.
+- **A backup first.** The file is copied to `TB Backups` before Claude's first change.
+- **Nothing is deleted.** Workpapers Claude removes go to the Trash.
+- **Notes are how it reports back.** Claude reads the open notes before it starts, and leaves
+  its own for anything you should see: a question for the client, why an entry was posted,
+  what it could not tie out. Look at the Notes screen when it is done.
+- **The app shows Claude's changes when you come back to it.** You can leave the file open.
+  Don't change the same file in the app while Claude is in the middle of changing it: each
+  saves the whole file, so the last to save wins (the app keeps the version it overwrote in
+  `TB Backups`).
+
+What it does not do: export PDFs, change the app's own settings, or put a note on a single
+report line. Those are done in the app.
+
+**What leaves the Mac.** The connection itself sends nothing anywhere; it only answers the
+Claude program that started it. But whatever Claude reads through it (balances, entries, the
+text of workpapers and returns) becomes part of your conversation with Claude, under the terms
+of your Claude account. Use it for the clients you would be willing to discuss with Claude.
+
+## 17. Saving, undo, backups and the data check
 
 **Saving.** There is no Save command. Every change is written to the JSON file as you make it.
 
@@ -1760,7 +2043,7 @@ folder, a backup system, or a read-only archive at sign-off).
 A file made before version 1.5 has no log until its first change in this version; its earlier
 history is not known.
 
-## 15. The JSON file
+## 18. The JSON file
 
 The file is ordinary JSON with a fixed key order and one record per line, so it reads well and
 compares cleanly in version control.
@@ -1768,7 +2051,7 @@ compares cleanly in version control.
 ```json
 {
   "fileType": "trial-balance",
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "name": "Summit Storage",
   "periodEnd": "2026-12-31",
   "binder": { "clientNumber": "1042", "engagement": "2026 Tax Return", "entityType": "Partnership (Form 1065)",
@@ -1815,7 +2098,7 @@ compares cleanly in version control.
 | Field | Meaning |
 |---|---|
 | `fileType` | Always `"trial-balance"`. The app refuses a JSON file without it. |
-| `schemaVersion` | `5`. Files with 1 to 4 open and are saved as 5 on the next change. A higher number than the app knows is refused. |
+| `schemaVersion` | `6`. Files with 1 to 5 open and are saved as 6 on the next change. A higher number than the app knows is refused. |
 | `name` | The client name. Heads every report. |
 | `periodEnd` | The year end, `YYYY-MM-DD`. Its year is the current year. |
 | `binder` | `clientNumber`, `engagement`, `entityType`, `taxID`, `firm`, `preparedBy`, `reviewedBy`. All text. |
@@ -1826,6 +2109,7 @@ compares cleanly in version control.
 | `accounts` | The shared chart. |
 | `groupings` | The file's grouping list. |
 | `signOffs` | Optional. Workpapers marked prepared, reviewed or second reviewed. |
+| `notes` | Optional. The notes left on accounts, groupings, entries, binder files, trial balances and lines. |
 | `auditLog` | Optional. The change log, oldest first. |
 
 Top-level fields the app does not know are kept when it saves. Unknown fields nested inside
@@ -1887,6 +2171,23 @@ entities, entries, accounts or groupings are not.
 | `by` | Who: `name` (the person's name on the Mac), `account` (their login), `computer` (the Mac's name), `device` (the Mac's hardware UUID). |
 | `fileHash` | The SHA-256 of the workpaper's contents when it was marked. The mark is shown as out of date when the file no longer matches. |
 
+**A note**
+
+| Field | Meaning |
+|---|---|
+| `id` | A unique id. |
+| `on` | What the note is on: `account`, `grouping`, `entry`, `file`, `entity` (a trial balance), `line` (any other line of a screen) or `general` (the file as a whole). |
+| `key` | Which one: the account's, grouping's, entry's or trial balance's `id`; a binder file's path relative to the JSON file's folder; or a line's identifier. Absent for `general`. |
+| `entity` | Optional, for an account or grouping: the one trial balance whose line the note is on. Absent, the note is on that account or grouping everywhere. |
+| `place` | The screen a `line` note belongs to. Otherwise where the note was left, which is where its link goes. |
+| `label` | What the note is on, in words, as it read when the note was written. |
+| `text` | The note, in Markdown. |
+| `createdAt`, `modifiedAt` | When it was written and last edited, in UTC. |
+| `by` | Who wrote it, as on a sign-off. |
+| `cleared` | `true` once dealt with; then `clearedAt` and `clearedBy` say when and who. |
+| `rollForward` | `true` for the note to go into next year's file at the next roll forward. |
+| `fromYear` | Optional. The year the note was rolled forward from. |
+
 **A line of the change log**
 
 | Field | Meaning |
@@ -1900,7 +2201,7 @@ entities, entries, accounts or groupings are not.
 ### What is and is not stored
 
 Only source data is stored: imported balances, journal entries, the chart and the grouping
-list, with the sign-offs and the change log beside them. Adjusted, final, tax and consolidated figures are **not** in the file. They are computed
+list, with the sign-offs, the notes and the change log beside them. Adjusted, final, tax and consolidated figures are **not** in the file. They are computed
 each time, so they cannot drift from the entries.
 
 ### Related files
@@ -1914,7 +2215,7 @@ each time, so they cannot drift from the entries.
   "byEntityType": { "Nonprofit (Form 990)": { "folders": […] } } }`. `folders` is the layout for
   every entity type; `byEntityType` holds the types that have their own.
 
-## 16. The command line
+## 19. The command line
 
 `tbcli` works on the same files through the same engine and the same rules as the app. It is
 inside the app bundle at `TB Tool.app/Contents/MacOS/tbcli`, and is built by `swift build` as
@@ -1950,7 +2251,7 @@ tbcli export <file.json> <out.xlsx | out.csv>
 | `check` | Lists every data-check problem, or says the file is clean. Also says how many accounts aren't grouped, what in the binder is loose, unindexed or numbered twice, which trial balances have no activity number, and whether the change log has been altered. |
 | `log` | Prints the change log: when, the action, who and on which Mac, and what changed. Exits with status 2 if a line does not follow from the one before it. |
 | `summary` | Balance check and net income per trial balance (with its activity number, and anything reclassified to or from other trial balances) and consolidated. |
-| `export` | `.xlsx` writes the full workbook, with the journal sheets described in [section 13](#13-reports-and-exports); `.csv` writes the long-format data. PDFs are made by the app, not by `tbcli`. |
+| `export` | `.xlsx` writes the full workbook, with the journal sheets described in [section 14](#14-reports-and-exports); `.csv` writes the long-format data. PDFs are made by the app, not by `tbcli`. |
 
 **An entry file for `post`:**
 
@@ -1976,7 +2277,7 @@ next edited.
 **Every command that changes a file adds a line to its change log**, marked "(tbcli)", with the
 name, login and Mac of whoever ran it and what the command changed.
 
-## 17. Menus and shortcuts
+## 20. Menus and shortcuts
 
 **TB Tool**
 
@@ -2000,13 +2301,16 @@ name, login and Mac of whoever ran it and what the command changed.
 | New Blank Trial Balance… | | |
 | Import Chart of Accounts… / Export Chart of Accounts… | | |
 | Group Ungrouped Accounts with AI… | ⌥⌘G | A first pass at the accounts with no grouping, by Claude. You choose what is sent and review what comes back. |
+| Tie Out to Prior-Year Return with AI… | ⌥⌘T | Ties last year's Schedule L to the books' beginning balances and proposes entries. [Section 15](#15-tools-claude-inside-tb-tool). |
+| Export to CCH Access Tax (.dat) — Coming Soon | | Greyed out. Not built yet. |
 | Import Grouping List… / Export Grouping List… | | |
 | Make Binder Folders in a Folder… | | The standard binder folders, in any folder you choose. |
 | Show JSON File in Finder | ⇧⌘R | |
 
 **Edit**: Undo (⌘Z), Redo (⇧⌘Z), Copy (⌘C), Select All (⌘A).
 
-**View**: Hide Zero Balance Rows (⇧⌘0); Appearance ▸ Automatic, Light, Dark.
+**View**: Zoom In (⌘+ or ⌘=), Zoom Out (⌘-), Actual Size (⌘0); Hide Zero Balance Rows (⇧⌘0);
+Appearance ▸ Automatic, Light, Dark.
 
 **Entries**
 
@@ -2032,6 +2336,8 @@ close the list.
 **In the reference field of an entry:** type an index or part of a file name; ↑ ↓ to move
 through the binder's indexed files, Return or Tab to add the highlighted one, Esc to close.
 
+**In a note window:** Save ⌘Return; Esc closes it.
+
 **On the Accounts screen:** Apply Grouping… ⌘G.
 
 **On the Binder screen:** Space previews the selected file and closes the preview; ↑ ↓ move
@@ -2044,7 +2350,7 @@ something in it is selected.
 offers Paste, New Blank Trial Balance, Import Chart of Accounts, Import Grouping List), Quick
 Export, Roll Forward, Trial Balance Settings.
 
-## 18. Where things are kept
+## 21. Where things are kept
 
 | What | Where |
 |---|---|
@@ -2053,17 +2359,28 @@ Export, Roll Forward, Trial Balance Settings.
 | Standard grouping lists | `~/Library/Application Support/TB Tool/Grouping Lists/`, one JSON file per list. The built-in list appears there only once you change it. |
 | Binder layouts | `~/Library/Application Support/TB Tool/Binder Layouts.json`. It appears only once you change the layout. |
 | Saved import layouts | `~/Library/Application Support/TB Tool/import-layouts.json` |
-| Workpaper sign-offs and the change log | In the engagement's `.json` file. |
-| The Anthropic API key (if you use Group with AI) | The Mac's Keychain, as "TB Tool Anthropic API key". |
-| Saved filters, column layouts and widths, window positions, view choices, light or dark appearance, which binder folders are closed, new-file defaults | The app's preferences. |
+| Workpaper sign-offs, notes and the change log | In the engagement's `.json` file. |
+| The Anthropic API key (if you use Group with AI or the return tie-out) | The Mac's Keychain, as "TB Tool Anthropic API key". |
+| Saved filters, column layouts and widths, frozen columns, the zoom, window positions, view choices, light or dark appearance, which binder folders are closed, new-file defaults, the folder Claude may work in | The app's preferences. |
+| The connection to the Claude app (if you connect it) | One entry, `tb-tool`, in `~/Library/Application Support/Claude/claude_desktop_config.json`. |
+| The skill for Claude Code (if you install it) | `~/.claude/skills/tb-tool/SKILL.md`. |
 
-Nothing is sent anywhere, with one exception that you start yourself: **Group with AI**
-([section 9](#9-accounts)) sends the ungrouped accounts, the grouping list, and any workbooks
-you tick to Anthropic's API. If you never use it, TB Tool never makes a network connection.
+Nothing is sent anywhere unless you start it yourself. There are three things that do:
+
+- **Group with AI** ([section 9](#9-accounts)) sends the ungrouped accounts, the grouping
+  list, and any workbooks you tick to Anthropic's API, under your API key.
+- **Tie Out to Prior-Year Return** ([section 15](#15-tools-claude-inside-tb-tool)) sends the
+  return's PDF (or the pages you choose), the files you add, and the file's accounts, balances
+  and journal entries to Anthropic's API, under your API key.
+- **The Claude connection** ([section 16](#16-claude-working-on-the-whole-client)), once you
+  have connected it, lets the Claude app or Claude Code on this Mac read and change the files
+  in the folder you allowed. What Claude reads becomes part of your conversation with Claude.
+
+If you never use any of them, TB Tool never makes a network connection.
 The one time TB Tool talks to another app is when you open a workbook reference: it asks
 Excel, on your Mac, to go to a tab and select cells.
 
-## 19. For AI assistants and scripts
+## 22. For AI assistants and scripts
 
 A trial balance file can be read and changed without the app. If you are an assistant working
 on one, these are the things to get right.
@@ -2089,12 +2406,18 @@ on one, these are the things to get right.
 
 **Writing**
 
-- Prefer `tbcli`. It applies the posting rules, numbers entries, and cannot leave the file in a
+- If TB Tool's MCP server is connected (tools named `tb_…`;
+  [section 16](#16-claude-working-on-the-whole-client)), use it in preference to everything
+  below: it does all of this through the app's engine, logs each change, and follows renames.
+- Otherwise prefer `tbcli`. It applies the posting rules, numbers entries, and cannot leave the file in a
   state the app would reject. `tbcli post` for entries, `tbcli import` for balances, `tbcli map`
   for groupings.
 - If you edit the JSON directly: never store a computed balance; keep `debit` and `credit` as
   two-decimal numbers with one of them zero; refer to trial balances and accounts by `id`; give
   a new entry a unique `id` and `number`; keep codes unique in `groupings`.
+- **Notes** (`notes`) may be added by hand: give each a unique `id`, an `on` and `key` that
+  name something in the file, `createdAt` and `modifiedAt` in UTC, and a `by`. Don't clear
+  someone else's note unless what it asks for is done.
 - **Leave `auditLog` and `signOffs` alone.** Do not edit, reorder or remove their entries:
   each log line is sealed to the one before it, and a change shows as a broken log. You do not
   need to add a line for your own edit. If the file is open in the app when you change it, the
@@ -2122,7 +2445,7 @@ on one, these are the things to get right.
    grouping has one. Don't set `type` on a grouped account: set its `grouping`. The app and
    `tbcli` rewrite a grouped account's `type` to match whenever they open the file.
 
-## 20. Troubleshooting
+## 23. Troubleshooting
 
 **macOS won't open the app.** A downloaded copy is not notarized. System Settings ▸ Privacy &
 Security ▸ Open Anyway. See [section 3](#3-installing-and-opening).

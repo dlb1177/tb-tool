@@ -11,7 +11,7 @@ struct ContentView: View {
             if model.engagement != nil {
                 MainView()
             } else {
-                WelcomeView()
+                Zoomed { WelcomeView() }
             }
         }
         .onAppear { model.undoManager = undoManager }
@@ -79,8 +79,8 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 320)
         } detail: {
             VStack(spacing: 0) {
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The working area follows the zoom, and scrolls when the window is too small for it.
+                Zoomed { detail.frame(maxWidth: .infinity, maxHeight: .infinity) }
                 Divider()
                 statusBar
             }
@@ -156,6 +156,8 @@ struct MainView: View {
         case .groupings: GroupingsView()
         case .reports: ReportsView()
         case .binder: BinderView()
+        case .notes: NotesView()
+        case .tools: ToolsView()
         case .changeLog: ChangeLogView()
         }
     }
@@ -210,6 +212,8 @@ struct Sidebar: View {
                             .contextMenu {
                                 Button("New Adjusting Entry") { model.newEntry(.adjusting, entityID: entity.id) }
                                 Divider()
+                                NoteMenu(target: .entity(entity.id), place: "entity:\(entity.id)", label: entity.name)
+                                Divider()
                                 Button("Details…") { model.showEntityDetails(entity.id) }
                                 Button("Edit Unadjusted Balances…") { model.showBalanceEditor(entityID: entity.id, priorYear: nil) }
                                 Button("Add Accounts and Balances from File…") { model.importPanel(replacing: entity.id, appending: true) }
@@ -244,6 +248,13 @@ struct Sidebar: View {
                         .badge(model.binderAlerts.count)
                         .tag(SidebarItem.binder)
                         .help("The folders and workpapers in this trial balance's folder, with their index numbers")
+                    Label("Notes", systemImage: "note.text")
+                        .badge(e.notes.filter { !$0.cleared }.count)
+                        .tag(SidebarItem.notes)
+                        .help("Every note left in this file. The badge counts the ones still open.")
+                    Label("Tools", systemImage: "wrench.and.screwdriver")
+                        .tag(SidebarItem.tools)
+                        .help("Work Claude can do on this file, and exports for tax software")
                     Label("Change Log", systemImage: "clock.arrow.circlepath")
                         .tag(SidebarItem.changeLog)
                         .help("Every change to this file: what, who, on which Mac, and when")
@@ -395,13 +406,13 @@ struct ActivityView: View {
                 .padding(16)
                 Divider()
                 DraftBanner()
-                GridPanel(table: table, key: "activity") { row in
+                GridPanel(table: table, key: "activity", onActivate: { row in
                     if let id = row.entryID, model.engagement?.entry(id) != nil {
                         model.editEntry(id)
                     } else if row.id.hasPrefix("u:"), let entity = row.entityID {
                         model.showBalanceEditor(entityID: entity, priorYear: nil)
                     }
-                }
+                }, notes: NotePlace(place: "activity:\(request.accountID)\u{1F}\(request.entityID ?? "")", entity: request.entityID))
                 Divider()
                 HStack {
                     let exported = model.drafts.isEmpty || model.ledger == nil ? table

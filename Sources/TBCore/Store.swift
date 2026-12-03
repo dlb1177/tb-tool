@@ -6,11 +6,11 @@ import Foundation
 /// two-decimal numbers split into debit / credit, one record per line, in a fixed key order.
 public enum Store {
     public static let fileType = "trial-balance"
-    public static let schemaVersion = 5
+    public static let schemaVersion = 6
 
     private static let knownKeys: Set<String> = [
         "fileType", "schemaVersion", "name", "periodEnd", "binder", "groupingListName", "rolledForwardFrom",
-        "entities", "journalEntries", "accounts", "groupings", "signOffs", "auditLog",
+        "entities", "journalEntries", "accounts", "groupings", "signOffs", "notes", "auditLog",
     ]
 
     // MARK: Files
@@ -72,6 +72,7 @@ public enum Store {
                          JSONField("by", json(s.actor)), JSONField("fileHash", .string(s.fileHash))])
             })))
         }
+        if !e.notes.isEmpty { fields.append(JSONField("notes", .array(e.notes.map(json)))) }
         if !e.auditLog.isEmpty {
             fields.append(JSONField("auditLog", .array(e.auditLog.map { a in
                 .object([JSONField("at", .string(a.at)), JSONField("action", .string(a.action)),
@@ -302,6 +303,9 @@ public enum Store {
             guard let level = SignOffLevel(rawValue: o.optString("level")) else { continue }
             e.signOffs.append(SignOff(path: try o.string("path"), level: level, actor: try actor(o.dict["by"], "signOffs[\(i)].by"),
                                       at: o.optString("at"), fileHash: o.optString("fileHash")))
+        }
+        for (i, item) in root.array("notes").enumerated() {
+            e.notes.append(try decodeNote(item, path: "notes[\(i)]"))
         }
         for (i, item) in root.array("auditLog").enumerated() {
             let o = try JSONObject(item, "auditLog[\(i)]")

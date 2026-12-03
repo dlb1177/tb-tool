@@ -264,7 +264,12 @@ struct AccountsView: View {
             }
             .width(min: 36, ideal: 80)
             .customizationID("account")
-            TableColumn("Name", value: \.name, comparator: .localizedStandard) { r in Text(r.name) }
+            TableColumn("Name", value: \.name, comparator: .localizedStandard) { r in
+                HStack(spacing: 5) {
+                    Text(r.name)
+                    NoteBadge(target: .account(r.id))
+                }
+            }
                 .width(min: 36, ideal: 300)
                 .customizationID("name")
             TableColumn("Type", value: \.typeLabel) { r in
@@ -315,16 +320,33 @@ struct AccountsView: View {
             if ids.count == 1, let id = ids.first {
                 Button("Edit Number and Name…") { model.showEditAccount(id) }
                 Button("Show Activity") { model.showActivity(accountID: id, entityID: nil) }
+                Divider()
+                NoteMenu(target: .account(id), place: "accounts", label: e.account(id)?.display ?? id)
             }
         } primaryAction: { ids in
             // Double-click an account to change its number or name.
             if ids.count == 1, let id = ids.first { model.showEditAccount(id) }
         }
+        .onAppear { followNote(e) }
+        .onChange(of: model.gridFocus) { _, _ in followNote(e) }
         .background(TableColumnFitter(key: "accounts", contents: [
             "Account": shown.map(\.number), "Name": shown.map(\.name), "Type": shown.map(\.typeLabel),
             "Grouping": shown.map { $0.grouping.isEmpty ? "Not grouped" : $0.grouping },
             "Balance (book)": shown.map { Money(cents: $0.balance).formatted }, "Used By": shown.map(\.usedBy),
         ], extra: ["Grouping": 26]))
+    }
+
+    /// A note's link leads here: select the account it is on, showing every account so it can't be filtered away.
+    private func followNote(_ e: Engagement) {
+        guard let target = model.focus(for: "accounts"), target.kind == .account, e.account(target.key) != nil else { return }
+        search = ""
+        status = "all"
+        typeFilter = "all"
+        entityFilter = "all"
+        sectionFilter = "all"
+        rangeFrom = ""
+        rangeTo = ""
+        selection = [target.key]
     }
 
     @ViewBuilder
@@ -520,6 +542,7 @@ struct GroupingsView: View {
                         HStack(spacing: 5) {
                             if r.depth > 0 { Image(systemName: "arrow.turn.down.right").font(.caption).foregroundStyle(.secondary) }
                             Text(r.grouping.name)
+                            NoteBadge(target: .grouping(r.grouping.id))
                         }
                         .padding(.leading, r.depth > 0 ? 14 : 0)
                     }
@@ -552,12 +575,20 @@ struct GroupingsView: View {
                             let parent = e.parentGrouping(of: g) ?? g
                             edit(GroupingDraft(groupingID: nil, code: "", name: "", section: parent.section, parent: parent.id), e)
                         }
+                        Divider()
+                        NoteMenu(target: .grouping(g.id), place: "groupings", label: g.display)
                     }
                 } primaryAction: { ids in
                     if let g = e.grouping(ids.first) { edit(GroupingDraft(g), e) }
                 }
             }
-            .onAppear { library = GroupingLibrary.all() }
+            .onAppear {
+                library = GroupingLibrary.all()
+                if let target = model.focus(for: "groupings"), target.kind == .grouping { selection = target.key }
+            }
+            .onChange(of: model.gridFocus) { _, _ in
+                if let target = model.focus(for: "groupings"), target.kind == .grouping { selection = target.key }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in library = GroupingLibrary.all() }
         }
     }

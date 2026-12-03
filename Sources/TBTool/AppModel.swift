@@ -11,6 +11,8 @@ enum SidebarItem: Hashable {
     case groupings
     case reports
     case binder
+    case notes
+    case tools
     case changeLog
 }
 
@@ -80,6 +82,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var binder: BinderTree?
     @Published private(set) var candidates: [URL] = []
     @Published var selection: SidebarItem? = .consolidated
+    /// The notes by what they are on, and a number that goes up whenever the notes change.
+    private(set) var noteIndex: [String: [Note]] = [:]
+    @Published private(set) var notesVersion = 0
+    /// Where a note's link is leading: the screen it names selects and shows that line.
+    @Published var gridFocus: GridFocus?
+    var focusToken = 0
+    /// The report a note's link asked the Reports screen to show.
+    @Published var reportRequest: String?
     @Published var status: String = ""
     /// Set to send the Accounts screen to its ungrouped accounts; the screen clears it once it has.
     @Published var showUngroupedRequested = false
@@ -307,6 +317,7 @@ final class AppModel: ObservableObject {
 
     func closeFile() {
         closeWindows()
+        indexNotes([])
         engagement = nil
         ledger = nil
         liveLedger = nil
@@ -329,6 +340,7 @@ final class AppModel: ObservableObject {
     }
 
     private func set(_ e: Engagement) {
+        if engagement?.notes != e.notes { indexNotes(e.notes) }
         engagement = e
         ledger = Ledger(e)
         issues = e.issues()
@@ -336,6 +348,13 @@ final class AppModel: ObservableObject {
         refreshLinks()
         refreshSignOffs()
     }
+
+    private func indexNotes(_ notes: [Note]) {
+        noteIndex = Dictionary(grouping: notes) { AppModel.noteKey($0.target) }
+        notesVersion += 1
+    }
+
+    static func noteKey(_ target: NoteTarget) -> String { target.kind.rawValue + "\u{1F}" + target.key }
 
     // MARK: Changing
 
@@ -993,6 +1012,20 @@ final class AppModel: ObservableObject {
         Windows.shared.show("ai-grouping", title: "Group Accounts with AI", size: NSSize(width: 1040, height: 680), minSize: NSSize(width: 760, height: 520)) {
             AIGroupingView()
         }
+    }
+
+    /// The window that has Claude tie the books to the prior-year tax return.
+    func showTieOut() {
+        guard engagement != nil else { return }
+        Windows.shared.show("tie-out", title: "Tie Out to Prior-Year Return", size: NSSize(width: 1120, height: 760), minSize: NSSize(width: 820, height: 560)) {
+            TieOutView()
+        }
+    }
+
+    /// A file's path in the binder ("/" between parts), or nil when it is kept somewhere else.
+    func binderPath(for url: URL) -> String? {
+        let path = FileReference(file: url, engagementFolder: folder).path
+        return path.hasPrefix("/") ? nil : path
     }
 
     // MARK: Linked files
@@ -1867,6 +1900,12 @@ final class AppModel: ObservableObject {
     private var exportPrefix: String {
         guard let e = engagement else { return "TB" }
         return e.currentYear.map { "\(e.name) \($0)" } ?? e.name
+    }
+
+    /// Several tables as the sheets of one Excel workbook.
+    func export(tables: [ReportTable], name: String) {
+        guard let url = savePanel(name: "\(exportPrefix) - \(name).xlsx", ext: "xlsx") else { return }
+        write(to: url) { Exporter.xlsx(tables) }
     }
 
     func export(_ table: ReportTable, as format: ExportFormat) {

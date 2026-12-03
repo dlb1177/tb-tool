@@ -636,8 +636,8 @@ struct AISettings: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Grouping accounts with Claude").font(.headline)
-                    Text("On the Accounts screen, Group with AI asks Claude Opus 5.5 for a first pass at the accounts that have no grouping. It is the only thing in TB Tool that sends anything off this Mac, and only when you press Send.")
+                    Text("Claude inside TB Tool").font(.headline)
+                    Text("Two tools ask Claude Opus 5.5 for a first pass: Group with AI, at the accounts that have no grouping, and Tie Out to Prior-Year Return, at tying beginning equity to last year's return. Both use the key below, and each sends only when you press Send, after showing you what will go.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -671,15 +671,14 @@ struct AISettings: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("What is sent").font(.headline)
                     ForEach([
-                        "The client's name, year end and entity type, and the names of its trial balances.",
-                        "The file's grouping list, and the number, name and grouping of the accounts already grouped.",
-                        "The number, name and balances of the accounts that have no grouping.",
-                        "Every tab of each binder workbook you tick in the window. None are ticked to start with.",
+                        "By both: the client's name, year end and entity type, and the names of its trial balances.",
+                        "Group with AI: the grouping list, the accounts already grouped, the number, name and balances of the accounts that have no grouping, and every tab of each binder workbook you tick.",
+                        "Tie Out: the prior-year return you choose (the PDF, or the pages you name), the chart of accounts with its groupings, this year's and last year's balances, this year's journal entries, and each other file you choose.",
                     ], id: \.self) { line in
                         Label(line, systemImage: "circle.fill")
                             .labelStyle(BulletLabel())
                     }
-                    Text("Journal entries, sign-offs, the change log and every other file stay on this Mac. Each request is noted in the change log, with the files that went with it. Check your firm's policy and the client's engagement terms before sending client data to an outside service.")
+                    Text("Sign-offs, notes, the change log and every file you didn't choose stay on this Mac. Each request is noted in the change log, with the files that went with it. A tax return holds the taxpayer's ID number and the owners' names. Check your firm's policy and the client's engagement terms before sending client data to an outside service.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

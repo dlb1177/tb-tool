@@ -284,6 +284,7 @@ extension Engagement {
                 out.append("Removed the \(s.level.label.lowercased()) mark from “\(s.path)” (it was \(s.actor.display), \(s.at))")
             }
         }
+        out += noteChanges(since: old)
         return out
     }
 }

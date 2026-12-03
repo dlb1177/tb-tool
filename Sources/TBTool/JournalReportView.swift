@@ -38,6 +38,7 @@ struct JournalCards: View {
             if entries.isEmpty {
                 EmptyState(title: emptyTitle, message: emptyMessage)
             } else {
+                ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(kinds, id: \.self) { type in
@@ -52,6 +53,7 @@ struct JournalCards: View {
                                 .padding(.bottom, 8)
                             ForEach(mine) { je in
                                 card(je)
+                                    .id(je.id)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
                                     .overlay(alignment: .top) { dropLine(hover == CardHover(id: je.id, after: false)) }
@@ -72,8 +74,18 @@ struct JournalCards: View {
                     .onPreferenceChange(CardHeights.self) { heights = $0 }
                 }
                 .background(Color(nsColor: .textBackgroundColor))
+                // A note's link leads here: show the entry it is on.
+                .onChange(of: model.gridFocus) { _, _ in show(proxy) }
+                .onAppear { show(proxy) }
+                }
             }
         }
+    }
+
+    private func show(_ proxy: ScrollViewProxy) {
+        guard let target = model.focus(for: "journal"), target.kind == .entry, entries.contains(where: { $0.id == target.key }) else { return }
+        selection?.wrappedValue = [target.key]
+        DispatchQueue.main.async { withAnimation { proxy.scrollTo(target.key, anchor: .center) } }
     }
 
     private func dropLine(_ on: Bool) -> some View {
@@ -124,6 +136,7 @@ struct JournalCards: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(je.description.isEmpty ? Color.secondary : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
+                    NoteBadge(target: .entry(je.id))
                     Spacer(minLength: 8)
                     if je.pending {
                         Label("Waiting for amounts", systemImage: "hourglass").font(.caption).foregroundStyle(.orange)
@@ -183,6 +196,10 @@ struct JournalCards: View {
             } else {
                 Button("Edit \(je.number)…") { model.editEntry(je.id) }
                     .disabled(model.engagement?.entry(je.id) == nil)
+            }
+            if model.engagement?.entry(je.id) != nil {
+                Divider()
+                NoteMenu(target: .entry(je.id), place: "journal", label: je.description.isEmpty ? je.number : "\(je.number) · \(je.description)")
             }
         }
         if let reorder {

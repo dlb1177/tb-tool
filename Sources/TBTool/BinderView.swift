@@ -296,7 +296,9 @@ struct BinderView: View {
         .onAppear {
             model.refreshBinder()
             installKeys()
+            followNote()
         }
+        .onChange(of: model.gridFocus) { _, _ in followNote() }
         .onDisappear {
             if let m = screen.monitor { NSEvent.removeMonitor(m) }
             screen.monitor = nil
@@ -428,7 +430,8 @@ struct BinderView: View {
                         screen.selection = ids
                         if !ids.contains(screen.anchor ?? "") { screen.anchor = ids.count == 1 ? ids.first : nil }
                     }
-                }, menu: { ids in flatMenu(ids, tree) }, dragURL: { id in tree.item(id).map { tree.url($0) } })
+                }, menu: { ids in flatMenu(ids, tree) }, dragURL: { id in tree.item(id).map { tree.url($0) } },
+                         notes: NotePlace(place: "binder", files: true), notesVersion: model.notesVersion, focus: model.gridFocus)
             }
         }
     }
@@ -465,6 +468,10 @@ struct BinderView: View {
             } else {
                 menu.addItem(ActionItem("Mark as \(level.label)", enabled: items.contains { !$0.isPlaceholder }) { model.markSignOff(level, on: ids) })
             }
+        }
+        if let one {
+            menu.addItem(.separator())
+            model.noteMenuItems(on: .file(one.path), place: "binder", label: one.name).forEach(menu.addItem)
         }
         menu.addItem(.separator())
         menu.addItem(ActionItem("Move to Trash", enabled: !items.isEmpty) { model.trashBinderItems(ids) })
@@ -581,6 +588,7 @@ struct BinderView: View {
                 let inside = item.children.count
                 Text("\(inside) item\(inside == 1 ? "" : "s")").font(.caption).foregroundStyle(secondary)
             }
+            NoteBadge(target: .file(item.path))
             if item.isPlaceholder {
                 Text("placeholder").font(.caption).padding(.horizontal, 5).padding(.vertical, 1)
                     .background(Capsule().fill(selected ? Color.white.opacity(0.2) : Color.primary.opacity(0.08)))
@@ -877,6 +885,17 @@ struct BinderView: View {
         }
     }
 
+    /// A note's link leads here: select the file it is on, opening the folders above it.
+    private func followNote() {
+        guard let target = model.focus(for: "binder"), target.kind == .file, let tree = model.binder, tree.item(target.key) != nil else { return }
+        var parent = (target.key as NSString).deletingLastPathComponent
+        while !parent.isEmpty {
+            model.collapsedFolders.remove(parent)
+            parent = (parent as NSString).deletingLastPathComponent
+        }
+        screen.select(target.key)
+    }
+
     // MARK: The menu on a row
 
     @ViewBuilder
@@ -953,6 +972,8 @@ struct BinderView: View {
                 }
             }
         }
+        Divider()
+        NoteMenu(target: .file(item.path), place: "binder", label: item.name)
         Divider()
         Button("Show in Finder") { model.reveal(tree.url(item)) }
         Button("Move to Trash") { model.trashBinderItems([item.path]) }

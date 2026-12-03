@@ -935,6 +935,594 @@ enum Snapshotter {
             _ = first
         }
 
+        // With --tb-two-demo (use a scratch copy): frozen columns, the Columns checklist, notes from
+        // a right-click to the Notes screen and back along their links, the Tools screen, tying the
+        // books to the prior-year return against a stand-in service, and clicking while zoomed.
+        if args.contains("--tb-two-demo"), let first, let e0 = model.engagement {
+            if let i = args.firstIndex(of: "--tb-ai-endpoint"), i + 1 < args.count, let url = URL(string: args[i + 1]) { AIClient.endpoint = url }
+            func mainWindow() -> NSWindow? { AppModel.mainWindow }
+            func say(_ text: String) { FileHandle.standardError.write(Data("  \(text)\n".utf8)) }
+            func tables(_ window: NSWindow?) -> [GridTableView] { findAll(GridTableView.self, in: window?.contentView) }
+            func click(_ view: NSView, at point: NSPoint) {
+                guard let window = view.window else { return }
+                let at = view.convert(point, to: nil)
+                func event(_ type: NSEvent.EventType) -> NSEvent? {
+                    NSEvent.mouseEvent(with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                }
+                // The table waits for the button to come up, so that is queued before the press is sent.
+                if let up = event(.leftMouseUp) { NSApp.postEvent(up, atStart: false) }
+                if let down = event(.leftMouseDown) { window.sendEvent(down) }
+            }
+            let cash = e0.sortedAccounts.first?.id ?? ""
+            let depreciation = e0.accounts.first { $0.name.lowercased().contains("accumulated depreciation") }?.id ?? cash
+            var made: [String: String] = [:]
+
+            steps.append(("two-frozen", {
+                Windows.shared.closeAll()
+                model.selection = .consolidated
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let all = tables(mainWindow())
+                    say("grids on Consolidated: \(all.map { "\($0.tableColumns.filter { !$0.isHidden }.count) columns" }); first titles \(all.map { $0.tableColumns.prefix(2).map(\.title) })")
+                }
+            }))
+            steps.append(("two-frozen-scrolled", {
+                // The amounts scrolled to the far right: the account number and name stay where they are.
+                guard let table = tables(mainWindow()).max(by: { $0.tableColumns.count < $1.tableColumns.count }),
+                      let clip = table.enclosingScrollView?.contentView else { return say("no grid") }
+                let far = max(0, table.frame.width - clip.bounds.width)
+                table.scrollColumnToVisible(table.numberOfColumns - 1)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    let header = table.headerView?.superview as? NSClipView
+                    say("scrolled the amounts to the right: \(Int(clip.bounds.minX)) of \(Int(far)) points; headings at \(Int(header?.bounds.minX ?? -1))")
+                }
+            }))
+            steps.append(("two-frozen-back", {
+                guard let table = tables(mainWindow()).max(by: { $0.tableColumns.count < $1.tableColumns.count }),
+                      let clip = table.enclosingScrollView?.contentView else { return }
+                _ = clip
+                table.scrollColumnToVisible(0)
+            }))
+            steps.append(("two-menu", {
+                guard let table = tables(mainWindow()).first else { return say("no grid") }
+                let menu = table.menuProvider?(3)
+                say("right-click on row 3: \(menu?.items.map { $0.isSeparatorItem ? "—" : $0.title } ?? [])")
+                let side = tables(mainWindow()).first { $0 !== table }
+                say("right-click on the frozen half: \(side?.menuProvider?(3)?.items.map { $0.isSeparatorItem ? "—" : $0.title } ?? [])")
+            }))
+            steps.append(("two-note-new", {
+                model.showNewNote(on: .account(cash), place: "consolidated", label: "")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let window = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("note:new") ?? false }
+                    guard let text = find(NSTextView.self, in: window?.contentView) else { return say("no text box in the note window") }
+                    text.insertText("## Bank reconciliation\nAgree each account to its **December statement**.\n\n- [x] Ashford checking\n- [ ] Clayton checking\n- [ ] West Clayton: *statement not in yet*\n\n> Riley has the lender confirmations.\n",
+                                    replacementRange: text.selectedRange())
+                }
+            }))
+            steps.append(("two-note-saved", {
+                let window = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("note:new") ?? false }
+                window?.makeKeyAndOrderFront(nil)
+                if let window, let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                          windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36) {
+                    say("⌘Return in the note window was taken: \(window.performKeyEquivalent(with: key))")
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    let notes = model.engagement?.notes ?? []
+                    say("notes after Save: \(notes.count) — on \(notes.first.map { model.whereText($0) } ?? "?"), place \(notes.first?.place ?? "?"); note window open: \(NSApp.windows.contains { $0.isVisible && ($0.identifier?.rawValue.hasPrefix("note") ?? false) })")
+                    say("log: \(model.engagement?.auditLog.last.map { "\($0.action) — \($0.details)" } ?? "")")
+                }
+            }))
+            steps.append(("two-notes-more", {
+                guard let e = model.engagement else { return }
+                func add(_ key: String, _ target: NoteTarget, _ place: String, _ label: String, _ text: String, roll: Bool = false) {
+                    made[key] = model.saveNote(NoteRequest(noteID: nil, target: target, place: place, label: label), text: text, rollForward: roll)
+                }
+                add("depr", .account(depreciation, entity: first.id), "entity:\(first.id)", "", "Roll the depreciation schedule forward before posting. Ties to `3000.02`.", roll: true)
+                if let entry = Reports(e).sortedEntries().first {
+                    add("entry", .entry(entry.id), "journal", "", "Lender statement shows **1,918.76** accrued. Agreed.")
+                }
+                if let file = model.binder?.files.first(where: { $0.name.contains("Depreciation") }) {
+                    add("file", .file(file.path), "binder", "", "Client to send the 2026 additions.\n\n1. Invoice for the new containers\n2. Placed-in-service dates", roll: true)
+                }
+                if let g = e.groupings.first(where: { $0.code == "L17" }) {
+                    add("group", .grouping(g.id), "consolidated", "", "Customer deposits: compare to the rent roll at year end.")
+                }
+                add("general", .general, "", "General", "Engagement letter signed 11/20. Extension **not** needed this year.")
+                if let id = made["entry"] { model.setNotesCleared([id], true) }
+                say("notes now: \(model.engagement?.notes.count ?? 0); open \(model.engagement?.notes.filter { !$0.cleared }.count ?? 0); rolling \(model.engagement?.notes.filter(\.rollForward).count ?? 0)")
+                model.selection = .entity(first.id)
+            }))
+            steps.append(("two-notes-screen", {
+                UserDefaults.standard.set(true, forKey: "notes.wrap")
+                model.selection = .notes
+            }))
+            steps.append(("two-notes-one-line", { UserDefaults.standard.set(false, forKey: "notes.wrap") }))
+            steps.append(("two-note-open", {
+                UserDefaults.standard.set(true, forKey: "notes.wrap")
+                if let id = model.engagement?.notes.first?.id { model.showNote(id) }
+            }))
+            steps.append(("two-follow-account", {
+                Windows.shared.closeAll()
+                guard let note = made["depr"].flatMap({ model.engagement?.note($0) }) else { return say("no note to follow") }
+                model.goTo(note)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                    let table = tables(mainWindow()).first
+                    say("followed to \(model.selection.map { "\($0)" } ?? "nil"); selected rows \(table.map { Array($0.selectedRowIndexes) } ?? []); status: \(model.status)")
+                }
+            }))
+            steps.append(("two-follow-entry", {
+                guard let note = made["entry"].flatMap({ model.engagement?.note($0) }) else { return say("no note to follow") }
+                model.goTo(note)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { say("followed to \(model.selection.map { "\($0)" } ?? "nil")") }
+            }))
+            steps.append(("two-follow-file", {
+                guard let note = made["file"].flatMap({ model.engagement?.note($0) }) else { return say("no note to follow") }
+                model.goTo(note)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { say("followed to \(model.selection.map { "\($0)" } ?? "nil")") }
+            }))
+            steps.append(("two-columns", {
+                model.selection = .consolidated
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: ColumnsButton.show, object: nil) }
+            }))
+            steps.append(("two-columns-changed", {
+                let popover = NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+                let boxes = findAll(NSButton.self, in: popover?.contentView)
+                say("the Columns list has \(boxes.count) controls: \(boxes.prefix(12).map(\.title))")
+                // Untick the fourth column with a real click.
+                if boxes.count > 5 {
+                    popover?.makeKey()
+                    click(boxes[5], at: NSPoint(x: 8, y: boxes[5].bounds.midY))
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let all = tables(mainWindow())
+                    say("after unticking one: \(all.map { "\($0.tableColumns.filter { !$0.isHidden }.count) shown of \($0.tableColumns.count)" }); main titles \(all.first?.tableColumns.map(\.title) ?? [])")
+                    for (k, v) in UserDefaults.standard.dictionaryRepresentation() where k.hasPrefix("TBGridLayout.") {
+                        say("  saved layout \(k): \((v as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "\(v)")")
+                    }
+                }
+            }))
+            steps.append(("two-columns-back", {
+                let popover = NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+                let boxes = findAll(NSButton.self, in: popover?.contentView)
+                if boxes.count > 5 { click(boxes[5], at: NSPoint(x: 8, y: boxes[5].bounds.midY)) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    popover?.close()
+                    say("ticked again: \(tables(mainWindow()).map { "\($0.tableColumns.filter { !$0.isHidden }.count) shown" })")
+                }
+            }))
+            steps.append(("two-tools", { model.selection = .tools }))
+            steps.append(("two-tieout-choose", {
+                try? AIKey.save("demo-key")
+                model.showTieOut()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    guard let run = TieOutRun.current, let tree = model.binder else { return say("no tie-out window or no binder") }
+                    say("returns offered: \(TieOutRun.candidates(tree, for: .priorReturn).filter { TieOutRun.looksLike($0.name, .priorReturn) }.map(\.name))")
+                    if let item = tree.files.first(where: { $0.name.contains("Form 1065") }) { run.choose(tree.url(item), as: .priorReturn, binderPath: item.path) }
+                    if let item = tree.files.first(where: { $0.name.contains("General Ledger") }) { run.choose(tree.url(item), as: .generalLedger, binderPath: item.path) }
+                    if let item = tree.files.first(where: { $0.name.contains("Depreciation") }) { run.choose(tree.url(item), as: .other, binderPath: item.path) }
+                }
+            }))
+            steps.append(("two-tieout-sent", {
+                guard let run = TieOutRun.current, let e = model.engagement else { return }
+                say("chosen: \(run.all.map { "\($0.name) [\($0.pages.map { "\($0) pages" } ?? "\($0.tokens ?? -1) tokens")]\($0.problem.map { " PROBLEM \($0)" } ?? "")" }); estimate \(run.estimate(e)) tokens; pages \("1-4, 6") → \(TieOutRun.pages("1-4, 6", of: 6) ?? []); bad range → \(String(describing: TieOutRun.pages("5-9", of: 6)))")
+                run.start(model)
+            }))
+            steps.append(("two-tieout-review", {
+                guard let run = TieOutRun.current else { return }
+                say("stage \(run.stage); failure \(run.failure ?? "none"); warnings \(run.result.warnings); served by \(run.servedBy); books: \(run.result.booksSource)")
+                for r in run.result.rows {
+                    say("  \(r.line)\t\(r.label)\treturn \(r.perReturn.plain)\tbooks \(r.perBooks?.plain ?? "—")\tdiff \(r.difference?.plain ?? "—")\tleft \(ReturnTieOut.remaining(r, after: run.chosenEntries)?.plain ?? "—")")
+                }
+                for p in run.result.entries {
+                    say("  entry [\(p.confidence)] \(run.accepted.contains(p.id) ? "ticked" : "unticked") \(p.description) in \(p.entity): \(p.lines.map { "\($0.account) \($0.amount.plain)" }) \(p.problems)")
+                }
+                let cap = ReturnTieOut.capital(run.result, after: run.chosenEntries)
+                say("capital: return \(cap.perReturn.plain) books \(cap.perBooks?.plain ?? "—") left \(cap.remaining?.plain ?? "—")")
+            }))
+            steps.append(("two-tieout-ticked", {
+                guard let run = TieOutRun.current else { return }
+                run.accepted = Set(run.result.entries.filter(\.canPost).map(\.id))
+            }))
+            steps.append(("two-tieout-posted", {
+                guard let run = TieOutRun.current else { return }
+                let ok = run.post(model)
+                run.keepNote(model)
+                say("posted (\(ok)): \(run.posted); \(model.status); entries left \(run.result.entries.count)")
+                if let entry = model.engagement?.journalEntries.last {
+                    say("last entry: \(entry.number) \(entry.type) \(entry.date) “\(entry.description)” \(entry.lines.map { "\($0.entity) \($0.account) \($0.amount.plain)" }) refs \(entry.references.map(\.path))")
+                }
+                for entry in model.engagement?.auditLog.suffix(3) ?? [] { say("log: \(entry.action) — \(entry.details.prefix(6))") }
+                say("data check: \(model.issues)")
+            }))
+            steps.append(("two-tieout-note", {
+                Windows.shared.closeAll()
+                if let note = model.engagement?.notes.last { model.showNote(note.id) }
+            }))
+            steps.append(("two-tieout-undone", {
+                Windows.shared.closeAll()
+                let before = model.engagement?.journalEntries.count ?? 0
+                model.undoManager?.undo()
+                model.undoManager?.undo()
+                say("after two undos: entries \(before) → \(model.engagement?.journalEntries.count ?? 0); notes \(model.engagement?.notes.count ?? 0)")
+                model.selection = .journal
+            }))
+            steps.append(("two-rollforward", {
+                model.showRollForward()
+            }))
+            /// A press and a release, queued as the system would deliver them.
+            func tap(_ view: NSView, at point: NSPoint) {
+                guard let window = view.window else { return }
+                let at = view.convert(point, to: nil)
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    if let e = NSEvent.mouseEvent(with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }
+                }
+            }
+            func tapRow(_ row: Int, label: String) {
+                guard let table = tables(mainWindow()).first else { return say("no grid") }
+                let rect = table.rect(ofRow: row)
+                let point = NSPoint(x: min(rect.midX, table.visibleRect.midX), y: rect.midY)
+                let inWindow = table.convert(point, to: nil)
+                let hit = table.window?.contentView?.hitTest(table.window!.contentView!.convert(inWindow, from: nil))
+                tap(table, at: point)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    say("\(label): row \(row) is at \(inWindow) in the window, where the click lands on \(hit.map { String(describing: type(of: $0)) } ?? "nothing"); selected rows \(Array(table.selectedRowIndexes)); frozen half \(tables(mainWindow()).last.map { Array($0.selectedRowIndexes) } ?? [])")
+                }
+            }
+            steps.append(("two-hit", {
+                Windows.shared.closeAll()
+                model.selection = .consolidated
+                func probe(_ zoom: Double, then next: @escaping () -> Void) {
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        guard let window = mainWindow(), let content = window.contentView else { return next() }
+                        if let zoomHost = find(ZoomHost.self, in: content), let outer = find(NSScrollView.self, in: zoomHost) {
+                            func r(_ rect: NSRect) -> String { "(\(Int(rect.minX)), \(Int(rect.minY)), \(Int(rect.width))×\(Int(rect.height)))" }
+                            say("zoom \(ZoomSetting.shared.percent): zoomed area \(r(zoomHost.convert(zoomHost.bounds, to: nil))) in the window; its scroll area \(r(outer.convert(outer.bounds, to: nil))); page \(r(outer.documentView?.frame ?? .zero)) seen through \(r(outer.contentView.bounds))")
+                        }
+                        if let zoomHost = find(ZoomHost.self, in: content) {
+                            // Controls outside the grids: each should be what is under the pointer at its own middle.
+                            var good = 0, bad: [String] = []
+                            for control in findAll(NSControl.self, in: zoomHost) where !(control is NSTableView) && !control.isHidden && control.enclosingScrollView?.documentView.map({ !($0 is NSTableView) }) ?? true {
+                                let shown = control.convert(control.bounds, to: nil).intersection(zoomHost.convert(zoomHost.bounds, to: nil))
+                                guard shown.width > 6, shown.height > 6 else { continue }
+                                let at = NSPoint(x: shown.midX, y: shown.midY)
+                                let hit = content.superview?.hitTest(at) ?? content.hitTest(content.convert(at, from: nil))
+                                if let hit, hit === control || hit.isDescendant(of: control) || control.isDescendant(of: hit) && hit is NSControl { good += 1 }
+                                else { bad.append("\(type(of: control)) at (\(Int(at.x)), \(Int(at.y))) → \(hit.map { String(describing: type(of: $0)) } ?? "nothing")") }
+                            }
+                            say("zoom \(ZoomSetting.shared.percent): \(good) controls are under the pointer where they are drawn, \(bad.count) are not \(bad.prefix(4))")
+                            if args.contains("--tb-debug"), let missed = findAll(NSControl.self, in: zoomHost).first(where: { String(describing: type(of: $0)).contains("Switch") }), ZoomSetting.shared.factor > 1 {
+                                // Which view on the way down to the control turns the pointer away?
+                                let box = missed.convert(missed.bounds, to: nil)
+                                let at = NSPoint(x: box.midX, y: box.midY)
+                                var chain: [NSView] = []
+                                var v: NSView? = missed
+                                while let x = v, x !== zoomHost { chain.insert(x, at: 0); v = x.superview }
+                                for view in chain {
+                                    guard let parent = view.superview else { continue }
+                                    let answer = view.hitTest(parent.convert(at, from: nil))
+                                    say("    \(type(of: view)) frame \(view.frame) bounds \(view.bounds) → \(answer.map { String(describing: type(of: $0)) } ?? "nil")")
+                                }
+                            }
+                        }
+                        for table in tables(window) {
+                            var good = 0, bad: [String] = []
+                            let rows = table.rows(in: table.visibleRect)
+                            for row in rows.location..<(rows.location + rows.length) {
+                                let rect = table.rect(ofRow: row).intersection(table.visibleRect)
+                                guard rect.height > 4 else { continue }
+                                let at = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+                                let hit = content.superview?.hitTest(at) ?? content.hitTest(content.convert(at, from: nil))
+                                // The view under the pointer should be the table or something in it, on that row.
+                                if let hit, hit === table || hit.isDescendant(of: table), table.row(at: table.convert(at, from: nil)) == row { good += 1 }
+                                else { bad.append("row \(row) at \(at) → \(hit.map { String(describing: type(of: $0)) } ?? "nothing")") }
+                            }
+                            say("zoom \(ZoomSetting.shared.percent), grid with \(table.tableColumns.count) columns: \(good) rows hit where they are drawn, \(bad.count) not \(bad.prefix(3))")
+                        }
+                        next()
+                    }
+                }
+                probe(1.0) { probe(1.5) { probe(0.7) { ZoomSetting.shared.set(1.0, remember: false) } } }
+            }))
+            steps.append(("two-zoom-button", {
+                // Does a button made by SwiftUI answer a click where it is drawn, at each zoom?
+                Windows.shared.closeAll()
+                model.selection = .consolidated
+                func popovers() -> Int { NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.count }
+                func attempt(_ zoom: Double, drawn: Bool, then next: @escaping () -> Void) {
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content),
+                              let field = findAll(NSTextField.self, in: zoomHost).first(where: { $0.isEditable }) else { say("no filter field"); return next() }
+                        let box = field.convert(field.bounds, to: nil)
+                        let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                        // The Columns button sits about 131 points right of the filter field's end.
+                        let shown = NSPoint(x: box.maxX + 131 * zoom, y: box.midY)
+                        // Where it would be if the click were read without the zoom.
+                        let unzoomed = NSPoint(x: area.minX + (shown.x - area.minX) / zoom, y: area.maxY - (area.maxY - shown.y) / zoom)
+                        say("zoom \(ZoomSetting.shared.percent): Columns is drawn \(Int(shown.x - area.minX)) across, \(Int(area.maxY - shown.y)) down; the unzoomed page is \(Int(area.width / zoom)) × \(Int(area.height / zoom))")
+                        let before = popovers()
+                        click(content, at: content.convert(drawn ? shown : unzoomed, from: nil))
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                            say("zoom \(ZoomSetting.shared.percent): a click \(drawn ? "where Columns is drawn" : "where Columns would be without the zoom") \(popovers() > before ? "opens the list" : "does nothing")")
+                            NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.forEach { $0.close() }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next() }
+                        }
+                    }
+                }
+                attempt(2.0, drawn: true) { attempt(1.5, drawn: true) { attempt(1.5, drawn: false) { attempt(0.7, drawn: true) { attempt(0.7, drawn: false) {
+                    ZoomSetting.shared.set(1.0, remember: false)
+                } } } } }
+            }))
+            steps.append(("two-classes", {
+                // Which kinds of view sit directly inside SwiftUI's containers, screen by screen.
+                var seen: [String: Set<String>] = [:]
+                func walk(_ v: NSView, parent: String, screen: String) {
+                    let name = NSStringFromClass(type(of: v))
+                    let container = name.contains("SwiftUI") && !(v is NSControl) && !(v is NSText)
+                    if !container { seen["\(name.prefix(70)) in \(parent.prefix(60))\(v is NSControl ? " (control)" : "")", default: []].insert(screen); return }
+                    for c in v.subviews { walk(c, parent: name, screen: screen) }
+                }
+                func look(_ screen: String) {
+                    for w in NSApp.windows where w.isVisible { for host in findAll(ZoomHost.self, in: w.contentView) { host.subviews.forEach { walk($0, parent: "ZoomHost", screen: screen) } } }
+                }
+                var todo: [(String, () -> Void)] = [
+                    ("consolidated", { model.selection = .consolidated }), ("journal", { model.selection = .journal }),
+                    ("accounts", { model.selection = .accounts }), ("groupings", { model.selection = .groupings }),
+                    ("reports", { model.selection = .reports }), ("binder", { model.selection = .binder }),
+                    ("notes", { model.selection = .notes }), ("tools", { model.selection = .tools }), ("changeLog", { model.selection = .changeLog }),
+                    ("windows", { model.showTieOut(); model.showAppSettings(tab: "ai"); model.showNewNote(on: .general, place: "", label: "") }),
+                ]
+                func nextOne() {
+                    guard !todo.isEmpty else {
+                        say(seen.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value.sorted().joined(separator: ","))" }.joined(separator: "\n  "))
+                        Windows.shared.closeAll()
+                        return
+                    }
+                    let (name, go) = todo.removeFirst()
+                    go()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { look(name); nextOne() }
+                }
+                nextOne()
+            }))
+            steps.append(("two-connect", {
+                // Tools ▸ Claude, working on the whole client, in the made-up home folder: the Claude
+                // app has been opened there and already has another server in its settings.
+                Windows.shared.closeAll()
+                let home = ClaudeConnect.home
+                let folder = ClaudeSetup.desktopFolder(home: home)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try? Data(#"{"mcpServers": {"files": {"command": "npx", "args": ["-y", "files"]}}}"#.utf8).write(to: ClaudeSetup.desktopConfig(home: home))
+                UserDefaults.standard.set("/Users/jordan/Clients", forKey: "claude.root")
+                ClaudeConnect.serverShown = URL(fileURLWithPath: "/Applications/TB Tool.app/Contents/MacOS/tbmcp")
+                model.selection = .consolidated
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { model.selection = .tools }
+            }))
+            steps.append(("two-connected", {
+                guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return }
+                func everyView(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(everyView) }
+                let buttons = everyView(zoomHost).filter { NSStringFromClass(type(of: $0)).contains("AppKitButton") && !NSStringFromClass(type(of: $0.superview ?? $0)).contains("AppKitButton") && $0 is NSControl }
+                    .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
+                say("buttons on Tools, top to bottom: \(buttons.count)")
+                // Change…, Any Folder, Connect, Copy Command, Install for Claude Code, Save as ZIP…: the fifth and eighth from the top.
+                func press(_ i: Int) {
+                    guard i < buttons.count else { return }
+                    let box = buttons[i].convert(buttons[i].bounds, to: nil)
+                    click(content, at: content.convert(NSPoint(x: box.midX, y: box.midY), from: nil))
+                }
+                press(5)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    press(7)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        let home = ClaudeConnect.home
+                        let config = (try? String(contentsOf: ClaudeSetup.desktopConfig(home: home), encoding: .utf8)) ?? "none"
+                        say("Claude's settings now: \(config.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: home.path, with: "~"))")
+                        say("skill installed: \(FileManager.default.fileExists(atPath: ClaudeSetup.skillFile(home: home).path)); backup kept: \(FileManager.default.fileExists(atPath: ClaudeSetup.desktopFolder(home: home).appendingPathComponent("claude_desktop_config before TB Tool.json").path))")
+                    }
+                }
+            }))
+            steps.append(("two-connect-done", {
+                UserDefaults.standard.removeObject(forKey: "claude.root")
+                ClaudeConnect.serverShown = nil
+            }))
+            steps.append(("two-zoom-all", {
+                // On every screen, at each zoom: is each control, and each list row, what is under the pointer where it is drawn?
+                Windows.shared.closeAll()
+                func everyView(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(everyView) }
+                func check(_ screen: String) {
+                    guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return }
+                    let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                    var good = 0, rows = 0, bad: [String] = []
+                    for view in everyView(zoomHost) where view !== zoomHost && !view.isHiddenOrHasHiddenAncestor {
+                        let isRow = view is NSTableRowView && !(view.superview is GridTableView)
+                        let isControl = view is NSControl && !(view is NSTableView) && !(view is NSScroller)
+                        guard isRow || isControl else { continue }
+                        if isControl, let table = sequence(first: view, next: { $0.superview }).first(where: { $0 is GridTableView }), table !== view { continue }
+                        var shown = view.convert(view.bounds, to: nil).intersection(area)
+                        var up: NSView? = view.superview
+                        while let u = up, u !== zoomHost { if u is NSClipView { shown = shown.intersection(u.convert(u.bounds, to: nil)) }; up = u.superview }
+                        guard shown.width > 8, shown.height > 8 else { continue }
+                        let at = NSPoint(x: shown.midX, y: shown.midY)
+                        let hit = content.superview?.hitTest(at) ?? content.hitTest(content.convert(at, from: nil))
+                        if let hit, hit === view || hit.isDescendant(of: view) || (isControl && view.isDescendant(of: hit) && hit is NSControl && !(hit is NSTableView)) {
+                            if isRow { rows += 1 } else { good += 1 }
+                        } else {
+                            bad.append("\(NSStringFromClass(type(of: view)).suffix(28)) at (\(Int(at.x - area.minX)), \(Int(area.maxY - at.y))) → \(hit.map { String(NSStringFromClass(type(of: $0)).suffix(28)) } ?? "nothing")")
+                        }
+                    }
+                    say("zoom \(ZoomSetting.shared.percent) \(screen): \(good) controls and \(rows) list rows right, \(bad.count) wrong \(bad.prefix(5))")
+                }
+                var todo: [(Double, String, SidebarItem)] = []
+                for zoom in [1.0, 1.5, 2.0, 0.7] {
+                    todo += [(zoom, "consolidated", .consolidated), (zoom, "journal", .journal), (zoom, "accounts", .accounts), (zoom, "groupings", .groupings),
+                             (zoom, "reports", .reports), (zoom, "binder", .binder), (zoom, "notes", .notes), (zoom, "tools", .tools), (zoom, "change log", .changeLog)]
+                }
+                func nextOne() {
+                    guard !todo.isEmpty else { ZoomSetting.shared.set(1.0, remember: false); return }
+                    let (zoom, name, screen) = todo.removeFirst()
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    model.selection = screen
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { check(name); nextOne() }
+                }
+                nextOne()
+            }))
+            steps.append(("two-zoom-check", {
+                // A real click on a checkbox (Notes ▸ Wrap notes) at each zoom: does the setting change?
+                Windows.shared.closeAll()
+                model.selection = .notes
+                func wrap() -> String { UserDefaults.standard.object(forKey: "notes.wrap").map { "\($0)" } ?? "unset" }
+                func run(_ zoom: Double, then next: @escaping () -> Void) {
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return next() }
+                        let boxes = findAll(NSButton.self, in: zoomHost).filter { NSStringFromClass(type(of: $0)).contains("FocusRing") }
+                        guard let box = boxes.last else { say("no checkbox"); return next() }
+                        func wrap() -> String { findAll(NSButton.self, in: zoomHost).last { NSStringFromClass(type(of: $0)).contains("FocusRing") }.map { $0.state == .on ? "ticked" : "not ticked" } ?? "gone" }
+                        let was = wrap()
+                        let at = box.convert(NSPoint(x: box.bounds.midX, y: box.bounds.midY), to: nil)
+                        click(content, at: content.convert(at, from: nil))
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            let now = wrap()
+                            say("zoom \(ZoomSetting.shared.percent): clicked the checkbox “\(box.title)” (\(boxes.count) on the screen): the setting went from \(was) to \(now)")
+                            // Where the checkbox would be if the page were not zoomed.
+                            let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                            let plain = NSPoint(x: area.minX + (at.x - area.minX) / zoom, y: area.maxY - (area.maxY - at.y) / zoom)
+                            let hit = content.superview?.hitTest(at)
+                            click(content, at: content.convert(plain, from: nil))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                say("    under the pointer: \(hit.map { String(NSStringFromClass(type(of: $0)).suffix(30)) } ?? "nothing"); a click at its unzoomed place leaves it \(wrap())")
+                                if wrap() == "ticked" { click(content, at: content.convert(plain, from: nil)) }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next() }
+                            }
+                        }
+                    }
+                }
+                run(1.0) { run(1.5) { run(0.7) { run(2.0) { ZoomSetting.shared.set(1.0, remember: false) } } } }
+            }))
+            steps.append(("two-zoom-plain", {
+                // A control SwiftUI draws and works entirely itself: the cleared circle on a note's row.
+                Windows.shared.closeAll()
+                model.selection = .notes
+                func cleared() -> Int { model.engagement?.notes.filter(\.cleared).count ?? -1 }
+                func run(_ zoom: CGFloat, drawn: Bool, then next: @escaping () -> Void) {
+                    ZoomSetting.shared.set(Double(zoom), remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return next() }
+                        let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                        let before = cleared()
+                        let scale = drawn ? zoom : 1
+                        let what = drawn ? "where the circle is drawn" : "where the circle would be without the zoom"
+                        func attempt(_ y: CGFloat) {
+                            guard y <= 260 else { say("zoom \(ZoomSetting.shared.percent): no click \(what) cleared a note"); return next() }
+                            let at = NSPoint(x: area.minX + 17 * scale, y: area.maxY - y * scale)
+                            click(content, at: content.convert(at, from: nil))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                if cleared() != before {
+                                    say("zoom \(ZoomSetting.shared.percent): a click \(what), \(Int(17 * scale)) across and \(Int(y * scale)) down, changed a note's cleared mark")
+                                    click(content, at: content.convert(at, from: nil))
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next() }
+                                } else { attempt(y + 6) }
+                            }
+                        }
+                        attempt(96)
+                    }
+                }
+                run(1.0, drawn: true) { run(1.5, drawn: true) { run(1.5, drawn: false) { run(0.7, drawn: true) { run(0.7, drawn: false) { ZoomSetting.shared.set(1.0, remember: false) } } } } }
+            }))
+            steps.append(("two-zoom-far-button", {
+                // A SwiftUI button far to the right: Tools ▸ Tie Out…, at 100% and then at 150%.
+                Windows.shared.closeAll()
+                model.selection = .tools
+                func run(_ zoom: CGFloat, then next: @escaping () -> Void) {
+                    ZoomSetting.shared.set(Double(zoom), remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return next() }
+                        let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                        let x = min(area.width / zoom, 936) - 18 - 12 - 50
+                        func others() -> [NSWindow] { NSApp.windows.filter { $0.isVisible && $0 !== window && $0.title.contains("Tie") } }
+                        for (label, px, py) in [("empty space", x, CGFloat(20))] {
+                            let at = NSPoint(x: area.minX + px * zoom, y: area.maxY - py * zoom)
+                            var hit = content.superview?.hitTest(at) ?? content.hitTest(content.convert(at, from: nil))
+                            var names: [String] = []
+                            while let h = hit, h !== zoomHost, names.count < 12 { names.append(String(describing: type(of: h)).prefix(40).description); hit = h.superview }
+                            say("zoom \(ZoomSetting.shared.percent): under the pointer at \(label): \(names.joined(separator: " < "))")
+                        }
+                        func everyView(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(everyView) }
+                        let appKitButtons = everyView(zoomHost).filter { String(describing: type(of: $0)).contains("AppKitButton") }
+                        say("zoom \(ZoomSetting.shared.percent): \(appKitButtons.count) buttons")
+                        if appKitButtons.count > 1, let button = Optional(appKitButtons[1]) {
+                            let box = button.convert(button.bounds, to: nil)
+                            let at = NSPoint(x: box.midX, y: box.midY)
+                            say("zoom \(ZoomSetting.shared.percent): the button is drawn \(Int(at.x - area.minX)) across, \(Int(area.maxY - at.y)) down")
+                            var chain: [NSView] = []
+                            var v: NSView? = button
+                            while let x = v, x !== zoomHost { chain.insert(x, at: 0); v = x.superview }
+                            for view in chain {
+                                guard let parent = view.superview else { continue }
+                                let answer = view.hitTest(parent.convert(at, from: nil))
+                                say("    \(String(describing: type(of: view)).prefix(36)) frame \(view.frame) → \(answer.map { String(describing: type(of: $0)) } ?? "nil")")
+                            }
+                        }
+                        func attempt(_ y: CGFloat) {
+                            guard y <= 420 else { say("zoom \(ZoomSetting.shared.percent): no click down the right side of Tools opened the tie-out"); return next() }
+                            let at = NSPoint(x: area.minX + x * zoom, y: area.maxY - y * zoom)
+                            click(content, at: content.convert(at, from: nil))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                if !others().isEmpty {
+                                    say("zoom \(ZoomSetting.shared.percent): a click \(Int(at.x - area.minX)) across and \(Int(area.maxY - at.y)) down from the zoomed area's corner (\(Int(x)) × \(Int(y)) in the page) opened \(others().map(\.title))")
+                                    Windows.shared.closeAll()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next() }
+                                } else { attempt(y + 10) }
+                            }
+                        }
+                        attempt(150)
+                    }
+                }
+                run(1.0) { run(1.5) { run(2.0) { run(0.7) { ZoomSetting.shared.set(1.0, remember: false) } } } }
+            }))
+            for n in 1...40 { steps.append(("two-wait-\(n)", {})) }
+            steps.append(("two-click", {
+                Windows.shared.closeAll()
+                model.selection = .consolidated
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { tapRow(2, label: "at 100%") }
+            }))
+            steps.append(("two-zoom-click", {
+                ZoomSetting.shared.set(1.5, remember: false)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { tapRow(6, label: "at 150%") }
+            }))
+            steps.append(("two-zoom-out-click", {
+                ZoomSetting.shared.set(0.7, remember: false)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { tapRow(9, label: "at 70%") }
+            }))
+            steps.append(("two-zoom-note", {
+                ZoomSetting.shared.set(1.5, remember: false)
+                let id = model.saveNote(NoteRequest(noteID: nil, target: .general, place: "", label: "General"), text: "First line\nSecond line\nThird line of the note", rollForward: false)
+                if let id { model.showNote(id) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let window = NSApp.windows.first { $0.isVisible && ($0.identifier?.rawValue.hasPrefix("note") ?? false) }
+                    guard let text = find(NSTextView.self, in: window?.contentView) else { return say("no text box") }
+                    window?.makeKeyAndOrderFront(nil)
+                    window?.makeFirstResponder(nil)
+                    text.setSelectedRange(NSRange(location: 0, length: 0))
+                    // The middle of the second line, worked out from the text's own layout.
+                    let glyphs = text.layoutManager!.glyphRange(forCharacterRange: NSRange(location: 15, length: 1), actualCharacterRange: nil)
+                    var spot = text.layoutManager!.boundingRect(forGlyphRange: glyphs, in: text.textContainer!)
+                    spot.origin.x += text.textContainerOrigin.x
+                    spot.origin.y += text.textContainerOrigin.y
+                    tap(text, at: NSPoint(x: spot.midX, y: spot.midY))
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        say("clicking the 16th character of a note at 150%: the text has the keyboard \(window?.firstResponder === text); cursor at \(text.selectedRange().location) (15 or 16 is right)")
+                    }
+                }
+            }))
+            steps.append(("two-zoom-reset", {
+                Windows.shared.closeAll()
+                ZoomSetting.shared.set(1.0, remember: false)
+            }))
+        }
+
         // --tb-only a,b,c: just these steps, by name.
         if let only = files("--tb-only").first?.lastPathComponent.split(separator: ",").map(String.init) {
             steps = steps.filter { only.contains($0.0) }
@@ -948,6 +1536,7 @@ enum Snapshotter {
                 let key = window.identifier?.rawValue ?? ""
                 var tag = key.hasPrefix("main") || window.title == "TB Tool" || key.isEmpty ? "main" : String(key.split(separator: ":")[0])
                 if window is NSPanel { tag = "list" }
+                if String(describing: type(of: window)).contains("Popover") { tag = "popover" }
                 if let png = rep.representation(using: .png, properties: [:]) {
                     try? png.write(to: dir.appendingPathComponent("\(name)-\(tag).png"))
                 }
@@ -974,8 +1563,18 @@ enum Snapshotter {
             }
         }
 
+        // Claude's settings and skills are looked for in a made-up home folder, never the real one.
+        // --tb-claude-home <folder> names it; otherwise it is an empty temporary folder.
+        ClaudeConnect.home = files("--tb-claude-home").first
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("tb-claude-home-\(UUID().uuidString)", isDirectory: true)
+        // --tb-zoom 1.25: take the pictures zoomed (not remembered). --tb-size 800x500: the main window's size.
+        if let zoom = files("--tb-zoom").first.flatMap({ Double($0.lastPathComponent) }) { ZoomSetting.shared.set(zoom, remember: false) }
+        var size = NSSize(width: 1440, height: 880)
+        if let parts = files("--tb-size").first?.lastPathComponent.split(separator: "x").compactMap({ Double($0) }), parts.count == 2 {
+            size = NSSize(width: parts[0], height: parts[1])
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            NSApp.windows.first?.setFrame(NSRect(x: 60, y: 60, width: 1440, height: 880), display: true)
+            NSApp.windows.first?.setFrame(NSRect(x: 60, y: 60, width: size.width, height: size.height), display: true)
             NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { step(0) }
         }

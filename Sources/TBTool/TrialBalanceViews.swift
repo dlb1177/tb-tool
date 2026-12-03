@@ -15,6 +15,8 @@ struct PageHeader<Controls: View>: View {
                     Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
+            // In a small window the title keeps this much; past that the page scrolls sideways.
+            .frame(minWidth: 150, alignment: .leading)
             Spacer(minLength: 12)
             controls()
         }
@@ -82,9 +84,9 @@ struct GroupDetailView: View {
                 .padding(.vertical, 12)
                 Divider()
                 DraftBanner()
-                GridPanel(table: table, key: "group-detail") { row in
+                GridPanel(table: table, key: "group-detail", onActivate: { row in
                     if let id = row.accountID { model.showActivity(accountID: id, entityID: nil) }
-                }
+                }, notes: NotePlace(place: "group:\(groupingID)"))
                 Divider()
                 HStack {
                     let exported = model.drafts.isEmpty ? table
@@ -186,9 +188,9 @@ struct ConsolidatedView: View {
                                message: "Import one file per trial balance — Excel, CSV, or text, or paste cells. Each becomes its own column here, and they consolidate automatically.",
                                button: "Import Trial Balances…") { model.importPanel() }
                 } else {
-                    GridPanel(table: table(ledger, basis), key: "consolidated.\(layout)") { row in
+                    GridPanel(table: table(ledger, basis), key: "consolidated.\(layout)", onActivate: { row in
                         model.open(row, basis: basis)
-                    }
+                    }, notes: NotePlace(place: "consolidated"))
                     Divider()
                     checks(ledger, basis)
                 }
@@ -328,7 +330,7 @@ struct EntityView: View {
                         guard byGrouping, let sort else { return }
                         carriedSort = NamedSort(title: ["Code": "Account", "Grouping": "Name"][sort.title] ?? sort.title, ascending: sort.ascending)
                         byGrouping = false
-                    })
+                    }, notes: NotePlace(place: "entity:\(entityID)", entity: entityID))
                     .id(byGrouping)
                     Divider()
                     checks(ledger)

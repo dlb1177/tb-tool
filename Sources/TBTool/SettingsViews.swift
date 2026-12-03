@@ -265,6 +265,16 @@ struct RollForwardView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("\(String(summary.fromYear)) final balances — book, tax, and eliminations — become PP1 in the new file\(e.priorYears.isEmpty ? "." : "; \(e.priorYears.map { e.priorLabel($0) }.joined(separator: ", ")) \(e.priorYears.count == 1 ? "moves" : "each move") back one.")", systemImage: "clock.arrow.circlepath")
                     Label("The chart of accounts, groupings, grouping list and binder details carry over.", systemImage: "list.bullet.rectangle")
+                    if summary.notesRolled + summary.notesLeft > 0 {
+                        HStack(spacing: 8) {
+                            Label("Notes: \(summary.notesRolled) roll\(summary.notesRolled == 1 ? "s" : "") forward, and arrive\(summary.notesRolled == 1 ? "s" : "") open even if cleared this year · \(summary.notesLeft) stay\(summary.notesLeft == 1 ? "s" : "") behind.", systemImage: "note.text")
+                            Button("Choose on the Notes Screen") {
+                                model.selection = .notes
+                                AppModel.mainWindow?.makeKeyAndOrderFront(nil)
+                            }
+                            .buttonStyle(.link)
+                        }
+                    }
                     HStack(spacing: 8) {
                         Image(systemName: "tablecells").frame(width: 18)
                         Text("\(String(summary.toYear)) balances start")

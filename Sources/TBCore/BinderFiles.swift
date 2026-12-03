@@ -684,6 +684,7 @@ extension Engagement {
                 }
             }
         }
+        moveNotes(after: renames)
         return n
     }
 }

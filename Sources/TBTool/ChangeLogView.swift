@@ -50,6 +50,10 @@ struct ChangeLogView: View {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(entries, id: \.offset) { n, entry in
                                 row(entry, number: n + 1, broken: e.auditLogBreak.map { n >= $0 } ?? false)
+                                    .contentShape(Rectangle())
+                                    .contextMenu {
+                                        NoteMenu(target: .line("log:\(n)"), place: "log", label: "Change log #\(n + 1) · \(entry.action)")
+                                    }
                                 Divider()
                             }
                         }
@@ -96,6 +100,7 @@ struct ChangeLogView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(a.action).fontWeight(.semibold)
+                    NoteBadge(target: .line("log:\(number - 1)"), place: "log")
                     if broken {
                         Label("can't be relied on", systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
                     }

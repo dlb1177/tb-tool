@@ -212,7 +212,14 @@ enum XLSXWriter {
         let head = Exporter.headingLines(t)
         let titleRow = headerRow(t)
         xml += #"<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>"#
-        xml += #"<sheetViews><sheetView workbookViewId="0"><pane ySplit="\#(titleRow)" topLeftCell="A\#(titleRow + 1)" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>"#
+        // The column titles stay in view going down, and the account number and name going across.
+        let frozen = t.frozenCount
+        if frozen > 0 {
+            xml += #"<sheetViews><sheetView workbookViewId="0"><pane xSplit="\#(frozen)" ySplit="\#(titleRow)" topLeftCell="\#(ref(frozen, titleRow + 1))" activePane="bottomRight" state="frozen"/>"#
+            xml += #"<selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="\#(ref(frozen, titleRow + 1))" sqref="\#(ref(frozen, titleRow + 1))"/></sheetView></sheetViews>"#
+        } else {
+            xml += #"<sheetViews><sheetView workbookViewId="0"><pane ySplit="\#(titleRow)" topLeftCell="A\#(titleRow + 1)" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>"#
+        }
         xml += "<cols>"
         for (i, c) in t.columns.enumerated() {
             let width = max(8, (c.width / 7).rounded())

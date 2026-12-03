@@ -62,6 +62,16 @@ public struct ReportTable: Equatable, Sendable {
     /// The binder heading written above the columns in exports: client, report title, year end,
     /// engagement details, sign-off. Empty for flat tables.
     public var heading: [String] = []
+    /// How many columns on the left stay in view while the rest scroll sideways, on screen and
+    /// (as frozen panes) in Excel. Nil leaves it to `frozenCount`.
+    public var frozenColumns: Int? = nil
+
+    /// The columns kept in view on the left: the account number and name, a code and a name —
+    /// up to two text columns ahead of the figures — unless the table says otherwise.
+    public var frozenCount: Int {
+        if let frozenColumns { return max(0, min(frozenColumns, columns.count - 1)) }
+        return max(0, min(2, columns.prefix { $0.kind == .text }.count, columns.count - 1))
+    }
 
     public init(title: String, subtitle: String, sheetName: String, flat: Bool = false, columns: [ReportColumn],
                 rows: [ReportRow] = [], heading: [String] = []) {

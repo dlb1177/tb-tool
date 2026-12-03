@@ -22,6 +22,10 @@ the client's folder**. No server, no account, no database.
   each in its own window.
 - **Totals a selection as you hover**: select rows in any grid, rest the pointer on them, and
   see what they add up to in every column.
+- **Keeps the account in sight**: the number and name columns stay put while the amounts scroll
+  sideways, on screen and in the Excel exports. A **Columns** checklist shows and hides columns
+  in one place. Zoom in and out with ⌘+ and ⌘−, and size a window as small or as large as you
+  like.
 - **Four kinds of journal entry**: adjusting (AJE), reclassifying (RJE), tax-only (TJE) and
   eliminating (EJE). Each lands in its own column: Unadjusted → AJE → Adjusted → RJE → Final
   (Book) → TJE → Tax Basis.
@@ -36,8 +40,22 @@ the client's folder**. No server, no account, no database.
 - **Offers a first pass at grouping by AI** (optional): Claude Opus 5.5 suggests a grouping for
   each ungrouped account from your own list and the accounts you have already grouped, with
   any binder workbooks you tick for context. You review every suggestion before it is applied.
-  It uses your own Anthropic API key, and is the only thing in the app that sends data off
-  your Mac.
+  It uses your own Anthropic API key.
+- **Ties beginning equity to last year's return** (optional, the same API key): give it the
+  prior-year tax return as a PDF, and optionally the general ledger, a trial balance with
+  beginning balances and other binder files. It rolls retained earnings forward from Schedule
+  L, proposes the journal entries it is confident of for you to tick and post, and lists what
+  is still unexplained line by line.
+- **Notes anywhere**: right-click an account, a line of a report, a journal entry, a binder
+  file or a trial balance and choose **Add Note**. Notes are written in Markdown, carry who and
+  when, can be cleared and reopened, and can be set to roll forward to next year, where they
+  arrive open. A Notes screen lists them all, with search, filters and a link back to where
+  each was left.
+- **Lets Claude do the work with you** (optional): the app comes with an MCP server and a skill
+  for Claude Desktop and Claude Code. Point Claude at a client's folder and it can do what you
+  can do in the app (import, group, post entries, file and index workpapers, leave notes, roll
+  forward, export) through the same engine and the same rules, with every change in the change
+  log under Claude's name. See [claude/README.md](claude/README.md).
 - **References workpapers from entries**: pick from every indexed file in the binder by typing
   part of its index or name. A reference to an Excel workbook names the tab and, if you like,
   the cells, and clicking it opens Excel right there.
@@ -80,6 +98,8 @@ everything the tool does.
 | ![Change log](docs/images/change-log.png) **The change log**: what, who, on which Mac, when | ![By grouping](docs/images/trial-balance-by-grouping.png) **A trial balance by grouping**, at the click of a button |
 | ![Journal PDF](docs/images/journal-pdf.png) **The journal as a PDF**: each entry on its own, never split across pages | ![All files](docs/images/binder-all-files.png) **Every file in the binder** in one sortable list, with its sign-offs |
 | ![Journal entries](docs/images/journal-entries.png) **Every journal entry in full**: select several, drag to reorder and renumber | ![AI suggestions](docs/images/ai-review.png) **A first pass at grouping by AI**, reviewed before anything is applied |
+| ![Notes](docs/images/notes.png) **Notes** on anything, in one list, each with a link back to where it was left | ![Tie-out](docs/images/tie-out-review.png) **Beginning equity tied to last year's return**, with proposed entries to tick and post |
+| ![Tools](docs/images/tools.png) **Tools**: the tie-out, and connecting Claude to your clients' folders | ![Writing a note](docs/images/note.png) **A note**, written in Markdown |
 
 ## Getting it
 
@@ -121,6 +141,9 @@ Privacy & Security step.
 5. Open **Reports & Export** and export a report, or click **Quick Export** for the whole
    workbook.
 
+To have Claude work on a client's folder, open **Tools** and use the buttons under **Claude,
+working on the whole client**; [claude/README.md](claude/README.md) has the details.
+
 Every change is saved to the JSON file as you make it, and written to its change log. ⌘Z undoes
 it.
 
@@ -131,7 +154,9 @@ it.
 | `Sources/TBCore` | The engine: model, JSON store, import, posting rules, consolidation, prior years, roll forward, the binder, sign-offs and the change log, reports, exports. No user interface. |
 | `Sources/TBTool` | The Mac app (SwiftUI and AppKit). |
 | `Sources/tbcli` | A command-line tool over the same engine, for scripts. |
-| `Tests/TBCoreTests` | The engine's tests, with made-up fixture trial balances. Run with `swift test`. |
+| `Sources/TBMCP`, `Sources/TBMCPMain` | The MCP server (`tbmcp`): the engine as tools for Claude, over standard input and output. |
+| `claude` | The skill that teaches Claude how to use those tools, and how to set both up. |
+| `Tests/TBCoreTests`, `Tests/TBMCPTests` | The tests, with made-up fixture trial balances. Run with `swift test`. |
 | `Resources` | The app icon and `Info.plist`. |
 | `docs` | The manual and its screenshots. |
 
@@ -140,17 +165,31 @@ reader and writer are part of the engine.
 
 ## Your data
 
-TB Tool keeps your data on your Mac. The one exception is a feature you start yourself:
-**Group with AI** sends the accounts that have no grouping (number, name, balances), the
-file's grouping list, the accounts already grouped, and any binder workbooks you tick to
-Anthropic's API, under your own API key, to get suggested groupings back. The window shows
-what will go before you send it, each request is noted in the change log, and the key is kept
-in the Keychain. If you never use it, the app never makes a network connection. Check your
-firm's policy and your clients' engagement terms before using it. Details are in
-[the manual](docs/MANUAL.md#grouping-accounts-with-ai).
+TB Tool keeps your data on your Mac. Three things can send it elsewhere, and each happens
+only when you start it:
+
+- **Group with AI** sends the accounts that have no grouping (number, name, balances), the
+  file's grouping list, the accounts already grouped, and any binder workbooks you tick to
+  Anthropic's API, under your own API key, to get suggested groupings back.
+- **Tie Out to the Prior-Year Return** sends the prior-year tax return you choose (the whole
+  PDF), the file's accounts, balances and journal entries, and any other files you choose
+  (general ledger, trial balances, binder files) to Anthropic's API, under the same key.
+- **The MCP server** lets Claude, in Claude Desktop or Claude Code, read and change the files
+  in the folders you allow. Whatever Claude reads through it goes to Anthropic as part of your
+  conversation, under your Claude account's terms. Nothing is connected until you press
+  Connect in Tools or add the server yourself.
+
+Both windows show what will go before you send it, each request is noted in the change log,
+and the key is kept in the Keychain, never in a client's file. If you never use any of the
+three, the app never makes a network connection. A tax return carries names, addresses and
+taxpayer identification numbers: check your firm's policy, your clients' engagement terms and
+the rules on disclosing tax return information that apply to you before using them. Details
+are in the manual: [grouping with AI](docs/MANUAL.md#grouping-accounts-with-ai),
+[the tie-out](docs/MANUAL.md#tying-out-to-the-prior-year-return) and
+[Claude working on the whole client](docs/MANUAL.md#16-claude-working-on-the-whole-client).
 
 A client's file is one JSON document that you can read
-in any text editor; the format is described in [the manual](docs/MANUAL.md#15-the-json-file).
+in any text editor; the format is described in [the manual](docs/MANUAL.md#18-the-json-file).
 Backups go in a `TB Backups` folder beside it. Standard grouping lists, binder layouts, saved
 import layouts, saved filters and window positions are kept on your Mac under `~/Library`.
 

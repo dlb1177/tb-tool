@@ -31,6 +31,9 @@ public struct RollForwardSummary: Equatable, Sendable {
     /// Entries that roll forward with debits and credits swapped.
     public var reversed: [JournalEntry] = []
     public var notRolled: [JournalEntry] = []
+    /// How many notes are marked to roll forward, and how many stay behind.
+    public var notesRolled = 0
+    public var notesLeft = 0
 
     /// "2 with amounts · 1 as a reversal · 3 left behind" — only the kinds that occur.
     public var entryCounts: String {
@@ -60,6 +63,8 @@ extension Engagement {
             case .none: s.notRolled.append(je)
             }
         }
+        s.notesRolled = notes.filter(\.rollForward).count
+        s.notesLeft = notes.count - s.notesRolled
         return s
     }
 
@@ -129,6 +134,7 @@ extension Engagement {
         }
 
         next.journalEntries = []
+        var newIDs: [String: String] = [:]
         for je in summary.withAmounts + summary.withoutAmounts {
             var copy = JournalEntry(number: je.number, type: je.type,
                                     date: Timestamp.day(je.date, addingYears: 1) ?? summary.newPeriodEnd,
@@ -139,6 +145,7 @@ extension Engagement {
                 for j in copy.lines.indices { copy.lines[j].amount = .zero }
                 copy.pending = true
             }
+            newIDs[je.id] = copy.id
             next.journalEntries.append(copy)
         }
         let tag = "[Reversal from \(summary.fromYear)]"
@@ -152,13 +159,16 @@ extension Engagement {
                                     },
                                     references: options.keepLinks ? je.references : [])
             copy.rollForward = .none
+            newIDs[je.id] = copy.id
             next.journalEntries.append(copy)
         }
+        // Notes marked to roll forward come along, uncleared; the rest stay with the year they were written in.
+        next.notes = notesRolledForward(fromYear: summary.fromYear, entryIDs: newIDs)
         if let actor = options.actor {
             next.log("Rolled forward from \(summary.fromYear)", details: [
                 options.sourceName.isEmpty ? "From the \(summary.fromYear) file" : "From \(options.sourceName)",
                 "Journal entries: \(summary.entryCounts)",
-            ], by: actor)
+            ] + (notes.isEmpty ? [] : ["Notes: \(summary.notesRolled) rolled forward · \(summary.notesLeft) left behind"]), by: actor)
         }
         return next
     }

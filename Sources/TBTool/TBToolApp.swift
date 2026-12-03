@@ -8,12 +8,13 @@ struct TBToolApp: App {
     @StateObject private var model = AppModel.shared
     @AppStorage(HideZeroToggle.key) private var hideZero = true
     @AppStorage(AppearanceChoice.key) private var appearance = AppearanceChoice.system.rawValue
+    @ObservedObject private var zoom = ZoomSetting.shared
 
     var body: some Scene {
         Window("TB Tool", id: "main") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 1040, minHeight: 640)
+                .frame(minWidth: 420, minHeight: 260)
         }
         .defaultSize(width: 1440, height: 880)
         .commands {
@@ -51,6 +52,11 @@ struct TBToolApp: App {
                 Button("Group Ungrouped Accounts with AI…") { model.showAIGrouping() }
                     .keyboardShortcut("g", modifiers: [.command, .option])
                     .disabled(model.engagement == nil)
+                Button("Tie Out to Prior-Year Return with AI…") { model.showTieOut() }
+                    .keyboardShortcut("t", modifiers: [.command, .option])
+                    .disabled(model.engagement == nil)
+                Button("Export to CCH Access Tax (.dat) — Coming Soon") {}
+                    .disabled(true)
                 Button("Import Grouping List…") { model.importGroupingListPanel() }
                     .disabled(model.engagement == nil)
                 Button("Export Grouping List…") { model.exportGroupingListPanel(csv: false) }
@@ -65,6 +71,16 @@ struct TBToolApp: App {
                 .disabled(model.engagement == nil)
             }
             CommandGroup(before: .sidebar) {
+                Button("Zoom In") { zoom.zoomIn() }
+                    .keyboardShortcut("+", modifiers: .command)
+                    .disabled(!zoom.canZoomIn)
+                Button("Zoom Out") { zoom.zoomOut() }
+                    .keyboardShortcut("-", modifiers: .command)
+                    .disabled(!zoom.canZoomOut)
+                Button("Actual Size (\(zoom.percent))") { zoom.reset() }
+                    .keyboardShortcut("0", modifiers: .command)
+                    .disabled(zoom.factor == 1)
+                Divider()
                 Toggle("Hide Zero Balance Rows", isOn: $hideZero)
                     .keyboardShortcut("0", modifiers: [.command, .shift])
                 Picker("Appearance", selection: Binding(get: { appearance }, set: {
@@ -130,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppearanceChoice.apply()
         SearchFocus.install()
+        ZoomSetting.installKeys()
         ReturnPressesFocusedButton.install()
         AppModel.shared.startup()
         let args = CommandLine.arguments

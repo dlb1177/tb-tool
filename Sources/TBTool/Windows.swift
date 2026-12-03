@@ -58,10 +58,10 @@ final class Windows: NSObject, NSWindowDelegate {
         let root = content()
             .environmentObject(AppModel.shared)
             .environment(\.closeWindow, CloseWindowAction { [weak self] in self?.close(key) })
-        let host = NSHostingView(rootView: AnyView(root))
-        host.sizingOptions = [.minSize]
-        window.contentView = host
-        window.contentMinSize = minSize
+        // Any size the person likes: below what the content needs, it scrolls. The content follows the app's zoom.
+        _ = minSize
+        window.contentView = ZoomHost(AnyView(AnySize { root }))
+        window.contentMinSize = NSSize(width: 260, height: 160)
         window.setContentSize(size)
 
         // Each kind of window remembers where it was last put. A second one of the same kind steps aside.

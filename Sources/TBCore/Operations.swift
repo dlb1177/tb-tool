@@ -250,6 +250,7 @@ extension Engagement {
             for j in journalEntries.indices {
                 for l in journalEntries[j].lines.indices where journalEntries[j].lines[l].account == id { journalEntries[j].lines[l].account = new }
             }
+            moveNotes(fromAccount: id, to: new)
         }
         accounts[i].id = new
         accounts[i].number = number

@@ -365,6 +365,8 @@ public struct Engagement: Equatable, Sendable {
     public var rolledForwardFrom = ""
     /// Workpapers marked as prepared, reviewed or second reviewed.
     public var signOffs: [SignOff] = []
+    /// Notes left on accounts, groupings, entries, binder files and other lines.
+    public var notes: [Note] = []
     /// Every change made to the file: what, who, on which Mac, and when.
     public var auditLog: [AuditEntry] = []
     /// Top-level fields this app doesn't know about; written back untouched.

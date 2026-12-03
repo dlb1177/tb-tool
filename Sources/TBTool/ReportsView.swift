@@ -144,14 +144,24 @@ struct ReportsView: View {
                         guard grouped, let sort else { return }
                         carriedSort = NamedSort(title: ["Code": "Account", "Grouping": "Name"][sort.title] ?? sort.title, ascending: sort.ascending)
                         byGrouping = false
-                    })
+                    }, notes: NotePlace(place: "report:\(kind.rawValue)", entity: kind == .entity ? entityID : nil))
                     .id("\(kind.rawValue).\(grouped)")
                 }
             }
             .onAppear {
                 if e.entity(entityID) == nil { entityID = e.entities.first?.id ?? "" }
+                followNote(e)
             }
+            .onChange(of: model.reportRequest) { _, _ in followNote(e) }
         }
+    }
+
+    /// A note's link asked for one of the reports (and, for a single trial balance, which one).
+    private func followNote(_ e: Engagement) {
+        guard let asked = model.reportRequest else { return }
+        model.reportRequest = nil
+        if ReportKind(rawValue: asked) != nil { kindRaw = asked }
+        if let entity = model.gridFocus?.target.entity, e.entity(entity) != nil { entityID = entity }
     }
 
     private func journalData(_ ledger: Ledger) -> ReportTable {

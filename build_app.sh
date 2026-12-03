@@ -19,6 +19,11 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$PRODUCTS/TBTool" "$APP/Contents/MacOS/TBTool"
 cp "$PRODUCTS/tbcli" "$APP/Contents/MacOS/tbcli"
+# The MCP server Claude talks to (see claude/README.md).
+cp "$PRODUCTS/tbmcp" "$APP/Contents/MacOS/tbmcp"
+# The skill that goes with it, for Tools ▸ Install for Claude Code and Save as ZIP.
+mkdir -p "$APP/Contents/Resources/claude"
+cp -R claude/tb-tool "$APP/Contents/Resources/claude/tb-tool"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 echo -n "APPL????" > "$APP/Contents/PkgInfo"
