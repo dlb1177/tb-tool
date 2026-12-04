@@ -24,6 +24,10 @@ cp "$PRODUCTS/tbmcp" "$APP/Contents/MacOS/tbmcp"
 # The skill that goes with it, for Tools ▸ Install for Claude Code and Save as ZIP.
 mkdir -p "$APP/Contents/Resources/claude"
 cp -R claude/tb-tool "$APP/Contents/Resources/claude/tb-tool"
+# The manual, shown in the app's Help window, with its pictures.
+mkdir -p "$APP/Contents/Resources/manual"
+cp docs/MANUAL.md "$APP/Contents/Resources/manual/MANUAL.md"
+cp -R docs/images "$APP/Contents/Resources/manual/images"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 echo -n "APPL????" > "$APP/Contents/PkgInfo"

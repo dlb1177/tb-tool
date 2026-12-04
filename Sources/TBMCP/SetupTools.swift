@@ -324,6 +324,8 @@ extension MCPServer {
             out.append("Done: \(Text.plural(r.folders, "folder")) created, \(Text.plural(r.copied, "file")) copied without tags, \(Text.plural(r.placeholders, "placeholder")) left."
                        + (r.alreadyThere.isEmpty ? "" : " \(r.alreadyThere.count) already there and left alone."))
         }
+        // Carried links that don't find their file in the new folder keep opening last year's.
+        next.carryReferences(from: url.deletingLastPathComponent(), to: destination)
         try Store.save(next, to: target)
         out.append("Saved \(fileName). \(url.lastPathComponent) is as it was.")
         return out.joined(separator: "\n")

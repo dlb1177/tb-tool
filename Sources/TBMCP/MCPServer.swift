@@ -19,7 +19,7 @@ import TBCore
 public final class MCPServer {
     public static let serverName = "tb-tool"
     public static let serverTitle = "TB Tool"
-    public static let serverVersion = "2.0.0"
+    public static let serverVersion = "2.1.0"
 
     /// Revisions served without a handshake.
     public static let modernVersions = ["2026-07-28"]

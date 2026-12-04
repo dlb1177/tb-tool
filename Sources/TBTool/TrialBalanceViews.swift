@@ -3,6 +3,7 @@ import TBCore
 
 /// The page header used by every detail view: title, a line of context, and controls on the right.
 struct PageHeader<Controls: View>: View {
+    @Environment(\.helpTopic) private var helpTopic
     let title: String
     let subtitle: String
     @ViewBuilder var controls: () -> Controls
@@ -10,7 +11,11 @@ struct PageHeader<Controls: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.title2.bold()).lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(title).font(.title2.bold()).lineLimit(1)
+                    // The screen's section of the manual.
+                    if let helpTopic { HelpButton(topic: helpTopic).fixedSize() }
+                }
                 if !subtitle.isEmpty {
                     Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }

@@ -22,7 +22,10 @@ public enum Store {
         } catch {
             throw TBError("Couldn't read \(url.lastPathComponent): \(error.localizedDescription)")
         }
-        return try decode(data)
+        // References are kept as paths from the file's folder, so the client's folder can move.
+        var e = try decode(data)
+        e.makeReferencesRelative(folder: url.deletingLastPathComponent())
+        return e
     }
 
     public static func save(_ engagement: Engagement, to url: URL) throws {

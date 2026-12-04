@@ -66,6 +66,120 @@ extension Engagement {
     }
 }
 
+/// Paths written from the binder's folder (the folder the trial balance file is in), so a client's
+/// folder can be moved, zipped and unzipped, or copied to another Mac without its links breaking.
+public enum RelativePath {
+
+    /// `file` as a path from `folder`, going up with ".." where it has to: "2000 Client
+    /// Financials/2000.01 TB.xlsx", "../2025/5000 Permanent Files/Return.pdf". Nil when the two have
+    /// nothing in common but the root of the disk (a file on another disk or in another user's
+    /// folder), which no relative path would survive a move anyway.
+    public static func of(_ file: URL, from folder: URL) -> String? {
+        if let path = relative(file.standardizedFileURL.pathComponents, from: folder.standardizedFileURL.pathComponents) { return path }
+        // /tmp and /private/tmp, or a folder reached through a link: compare where they really are.
+        return relative(file.resolvingSymlinksInPath().pathComponents, from: folder.resolvingSymlinksInPath().pathComponents)
+    }
+
+    private static func relative(_ file: [String], from folder: [String]) -> String? {
+        var common = 0
+        while common < file.count, common < folder.count, file[common] == folder[common] { common += 1 }
+        // "/" plus at least two names in common: /Users/name, /Volumes/Drive.
+        guard common >= 3, file.count > common else { return nil }
+        return (Array(repeating: "..", count: folder.count - common) + file[common...]).joined(separator: "/")
+    }
+
+    /// True for a path that leaves the binder: a full path, one from the home folder, or one that
+    /// goes up with "..".
+    public static func isOutside(_ path: String) -> Bool {
+        path.hasPrefix("/") || path.hasPrefix("~") || path == ".." || path.hasPrefix("../")
+    }
+
+    /// A full path written on another Mac, or before the client's folder was moved: the same file,
+    /// found where it sits relative to the binder's folder now. Looks for the binder's folder (or
+    /// the client's folder, or the one above that) by name in the old path, and takes what came after
+    /// it from where that folder is now. Returns the new relative path only if the file is there.
+    public static func reanchor(_ oldPath: String, folder: URL) -> String? {
+        let parts = URL(fileURLWithPath: (oldPath as NSString).expandingTildeInPath).standardizedFileURL.pathComponents
+        var anchor = folder.standardizedFileURL
+        for _ in 0..<4 {
+            let name = anchor.lastPathComponent
+            guard anchor.pathComponents.count > 2 else { break }
+            // The deepest place the name appears first: a subfolder with the same name as the year comes before the year itself.
+            for i in stride(from: parts.count - 2, through: 1, by: -1) where parts[i] == name {
+                let rest = parts[(i + 1)...].joined(separator: "/")
+                let candidate = anchor.appendingPathComponent(rest)
+                if FileManager.default.fileExists(atPath: candidate.path), let path = of(candidate, from: folder) { return path }
+            }
+            anchor = anchor.deletingLastPathComponent()
+        }
+        return nil
+    }
+}
+
+extension Engagement {
+
+    /// Rewrites journal entry references kept as full paths (by an older version of TB Tool, or a
+    /// script) as paths from the binder's folder. A full path that no longer exists, because the
+    /// client's folder came from another Mac or was moved, is looked for where it sits relative to
+    /// the binder now (see `RelativePath.reanchor`). References that can't be found are left as
+    /// they are, for Fix Links. Returns how many changed.
+    @discardableResult
+    public mutating func makeReferencesRelative(folder: URL) -> Int {
+        var changed = 0
+        var answers: [String: String?] = [:]
+        for i in journalEntries.indices {
+            let before = changed
+            for j in journalEntries[i].references.indices where journalEntries[i].references[j].isFullPath {
+                let old = journalEntries[i].references[j].path
+                let answer: String?
+                if let known = answers[old] {
+                    answer = known
+                } else {
+                    let url = journalEntries[i].references[j].url(engagementFolder: folder)
+                    answer = FileManager.default.fileExists(atPath: url.path) ? RelativePath.of(url, from: folder) : RelativePath.reanchor(old, folder: folder)
+                    answers[old] = answer
+                }
+                guard let path = answer, path != old else { continue }
+                journalEntries[i].references[j].path = path
+                changed += 1
+            }
+            // The same file, tab and cells listed twice on one entry (once by each kind of path) becomes one.
+            guard changed > before else { continue }
+            var seen = Set<String>()
+            journalEntries[i].references.removeAll { !seen.insert($0.path + "\u{1F}" + $0.sheet + "\u{1F}" + $0.cells).inserted }
+        }
+        return changed
+    }
+}
+
+extension Engagement {
+    /// After a roll forward has put next year's file in `newFolder` (with links carried on the
+    /// entries): a link whose file is in the new binder (copied there, or followed to its
+    /// placeholder) is left pointing at it. Any other link (to a file left behind, or outside the
+    /// binder all along) is written again from the new folder to where the file is, so it still
+    /// opens it. Returns how many links changed.
+    @discardableResult
+    public mutating func carryReferences(from oldFolder: URL, to newFolder: URL) -> Int {
+        let old = oldFolder.standardizedFileURL, new = newFolder.standardizedFileURL
+        guard old.path != new.path else { return 0 }
+        var n = 0
+        for i in journalEntries.indices {
+            for j in journalEntries[i].references.indices {
+                let ref = journalEntries[i].references[j]
+                guard !ref.isFullPath else { continue }
+                if ref.isInBinder, FileManager.default.fileExists(atPath: ref.url(engagementFolder: new).path) { continue }
+                let file = ref.url(engagementFolder: old)
+                let path = RelativePath.of(file, from: new) ?? file.path
+                if path != ref.path {
+                    journalEntries[i].references[j].path = path
+                    n += 1
+                }
+            }
+        }
+        return n
+    }
+}
+
 public enum LinkFinder {
 
     /// Where to start looking for a file that has gone missing: the folder the link last pointed

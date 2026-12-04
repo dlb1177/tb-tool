@@ -22,7 +22,7 @@ extension MCPServer {
 
     static var referenceSchema: [String: Any] {
         Schema.object([
-            req("path", Schema.string("The workpaper: its path inside the binder, its index (like “2000.02”), or an absolute path for a file kept elsewhere.")),
+            req("path", Schema.string("The workpaper: its path inside the binder, its index (like “2000.02”), or an absolute path for a file kept elsewhere. Either way it is recorded relative to the trial balance file's folder (“../2025/…” for a file beside the binder), so the link survives the client's folder being moved.")),
             opt("sheet", Schema.string("For an Excel workbook (required for one): the tab the entry refers to.")),
             opt("cells", Schema.string("For an Excel workbook: the cells on that tab, like “B4” or “B4:D10”.")),
             opt("note", Schema.string("What the workpaper shows.")),

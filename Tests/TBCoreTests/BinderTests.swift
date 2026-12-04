@@ -230,9 +230,10 @@ final class BinderTests: XCTestCase {
         XCTAssertEqual(there("2000 Client Financials"), ["2000.01 (PLACEHOLDER) Trial Balance.xlsx.txt", "2000.02 GL.xlsx"])
         XCTAssertEqual(there("5000 Permanent Files"), ["5010 PY Tax Returns", "5020 Entity Formation Documents", "Scans"])
         XCTAssertEqual(there("5000 Permanent Files/5020 Entity Formation Documents"), ["5020.01 Partners.xlsx"])
-        // A placeholder is empty but for where last year's file is, and keeps the index.
+        // A placeholder is empty but for where last year's file is, written from the new binder's
+        // folder so it still reads true when the client's folder moves, and keeps the index.
         let placeholder = dest.appendingPathComponent("2000 Client Financials/2000.01 (PLACEHOLDER) Trial Balance.xlsx.txt")
-        XCTAssertEqual(try String(contentsOf: placeholder, encoding: .utf8), root.appendingPathComponent("2000 Client Financials/2000.01 Trial Balance.xlsx").path + "\n")
+        XCTAssertEqual(try String(contentsOf: placeholder, encoding: .utf8), "../2026/2000 Client Financials/2000.01 Trial Balance.xlsx\n")
         // A copied file comes without its Finder tags; the original keeps them.
         let copied = dest.appendingPathComponent("2000 Client Financials/2000.02 GL.xlsx")
         XCTAssertEqual(try String(contentsOf: copied, encoding: .utf8), "x")
@@ -252,7 +253,8 @@ final class BinderTests: XCTestCase {
         let third = BinderRoller.defaultDestination(for: dest, fromYear: 2027, toYear: 2028)
         try BinderRoller.roll(next, to: third, choices: BinderRoller.defaultChoices(next))
         let carried = try String(contentsOf: third.appendingPathComponent("2000 Client Financials/2000.01 (PLACEHOLDER) Trial Balance.xlsx.txt"), encoding: .utf8)
-        XCTAssertEqual(carried.split(separator: "\n").map(String.init), [placeholder.path, root.appendingPathComponent("2000 Client Financials/2000.01 Trial Balance.xlsx").path])
+        XCTAssertEqual(carried.split(separator: "\n").map(String.init),
+                       ["../2027/2000 Client Financials/2000.01 (PLACEHOLDER) Trial Balance.xlsx.txt", "../2026/2000 Client Financials/2000.01 Trial Balance.xlsx"])
         let again = try BinderRoller.roll(next, to: third, choices: BinderRoller.defaultChoices(next))
         XCTAssertEqual(again.copied + again.placeholders + again.folders, 0)
         XCTAssertEqual(again.alreadyThere.count, 4)

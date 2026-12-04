@@ -61,6 +61,7 @@ final class Windows: NSObject, NSWindowDelegate {
         // Any size the person likes: below what the content needs, it scrolls. The content follows the app's zoom.
         _ = minSize
         window.contentView = ZoomHost(AnyView(AnySize { root }))
+        Windows.addHelp(to: window, key: key)
         window.contentMinSize = NSSize(width: 260, height: 160)
         window.setContentSize(size)
 

@@ -42,9 +42,10 @@ lines, and export the result.
 
 It keeps everything for one engagement in **one JSON file** that lives in the client's folder.
 There is no server, no sign-in and no database. Copy the folder and you have copied the
-engagement. Nothing leaves your Mac, with one exception that happens only when you ask for it:
-**Group with AI** ([section 9](#9-accounts)) sends the accounts that have no grouping to
-Anthropic's Claude for a first pass.
+engagement. Nothing leaves your Mac unless you start one of three things that use Anthropic's
+Claude: **Group with AI** ([section 9](#grouping-accounts-with-ai)), the **tie-out to the
+prior-year return** ([section 15](#tying-out-to-the-prior-year-return)), and **connecting
+Claude** to your clients' folders ([section 16](#16-claude-working-on-the-whole-client)).
 
 It is built for a client with **several trial balances on one chart of accounts**: a group of
 properties, a set of related companies, a fund and its subsidiaries. Each trial balance is its
@@ -164,6 +165,10 @@ The sidebar holds:
 - **Reports & Export**.
 - **Binder**: the folders and workpapers in the trial balance's folder, with a count of what
   needs attention ([section 11](#11-the-binder)).
+- **Notes**: every note left in the file, with a count of the open ones
+  ([section 12](#12-notes)).
+- **Tools**: the work Claude can do on the file, connecting Claude to your clients' folders,
+  and exports for tax software ([section 15](#15-tools-claude-inside-tb-tool)).
 - **Change Log**: every change made to the file
   ([section 17](#17-saving-undo-backups-and-the-data-check)).
 - At the bottom, the **data check** ([section 17](#17-saving-undo-backups-and-the-data-check)).
@@ -177,6 +182,33 @@ import screen, settings, roll forward, the broken-links list, and the windows th
 change to the binder. They are ordinary windows. Move
 them, resize them, put them on another display. Each kind remembers where you last put it, and
 a window holding unsaved typing asks before it closes.
+
+### Getting help in the app
+
+This manual is inside the app, so you never need to leave TB Tool to look something up.
+
+- **Help ▸ TB Tool Help** (⌘?) opens it.
+- **The ? beside each screen's title** (Consolidated, Journal Entries, Binder and the rest)
+  opens it at the section about that screen.
+- **The ? at the right of each window's title bar** (a journal entry, the import screen, roll
+  forward, the tie-out, settings, a note) opens it at the section about that window.
+- **Help ▸ Help for This Screen** (⌥⌘?) does the same as the ? for the screen you are on.
+- **Help ▸ The Manual** lists every chapter; Help also has Getting Started, Keyboard Shortcuts
+  and Menus, Moving a Client's Folder, and Troubleshooting.
+- **The search field at the top of the Help menu** finds sections of the manual as well as
+  menu commands: type *placeholder* or *roll forward* and choose a section to open it there.
+
+![The manual in the Help window](images/help.png)
+
+The Help window shows one chapter at a time. On the left are the chapters; the one you are in
+opens out to its sections. **Search the manual** at the top lists every section that mentions
+what you type, and the words are highlighted on the page; Return opens the first section
+found. Links inside the manual go where they point, **‹** and **›** go back and forward, and
+the links at the foot of each chapter go to the one before and the one after. **On GitHub**
+opens the same manual in your browser. ⌘+ and ⌘− make the text larger or smaller, as
+everywhere else. Text can be selected and copied.
+
+Most buttons also say what they do if you rest the pointer on them.
 
 ## 4. Setting up a file
 
@@ -770,7 +802,13 @@ different tabs.
 The journal report and its exports show the tab and cells after the file:
 `3000.01 Mortgage interest accrual.xlsx ['Accrual'!B4:D10]`.
 
-A reference is stored as the file's path within the binder, so the whole folder can be moved.
+**A reference is kept relative to the trial balance file's folder**: as the file's path within
+the binder (`3000 Standard Workpapers/3000.01 Mortgage interest accrual.xlsx`), or, for a file
+beside the binder such as last year's return, a path that goes up from it
+(`../2025/5000 Permanent Files/5010 PY Tax Returns/5010.01 2025 Form 1065.pdf`). So the
+client's folder can be moved, renamed, zipped, or copied to another Mac, and every reference
+still opens its file, as long as the folders inside the client's folder stay as they were
+([Moving a client's folder](#moving-a-clients-folder-or-sending-it-to-another-mac)).
 **References follow the file**: when you renumber, rename or move a workpaper on the Binder
 screen, every entry that refers to it is updated.
 
@@ -1502,6 +1540,46 @@ entry references and sign-offs follow every rename and move. ⌘Z puts the names
 is refused, with nothing changed, if a file of the target name is already there. Each one is a
 line in the change log, listing every file renamed.
 
+### Moving a client's folder, or sending it to another Mac
+
+Nothing in a trial balance file depends on where the client's folder is. The binder is always
+the folder the trial balance file is in, and everything the file says about the binder is
+written from that folder:
+
+- **Journal entry references**: `2000 Client Financials/2000.01 Ashford TB.xlsx`, or
+  `../2025/…` for a file beside the binder.
+- **Sign-offs**: the workpaper's path within the binder.
+- **Notes on binder files**: the same.
+- **Placeholders** left by a roll forward: the path of last year's document, written from the
+  new binder's folder (`../2026/4000 Support/4000.01 2026 Organizer.pdf`).
+
+So you can move a client's folder anywhere on your Mac, rename the folders above it, put it on
+a shared drive, or zip it and unzip it on another Mac under another name, and when you open the
+trial balance file there every reference, sign-off and note finds its file and the Binder
+screen shows the same binder. The one thing to keep is **the shape inside the client's
+folder**: the year folders side by side, and the folders and files inside each as they were.
+
+**To send a client to another Mac**: in Finder, right-click the client's folder (the one that
+holds the year folders) ▸ **Compress**. Send the ZIP; on the other Mac, double-click it and
+open the trial balance file. Zip the whole client's folder rather than one year if any
+reference points into another year's folder.
+
+**Files from older versions.** Versions before 2.1 kept a reference to a file outside the
+binder as its full path (`/Users/jordan/Clients/…/2025/…`). When such a file is opened, each
+full path becomes a relative one. If the full path came from another Mac or from before the
+folder moved, TB Tool looks for the file where it sits relative to the binder now (by finding
+the binder's folder, or the client's folder, by name in the old path), and uses it if it is
+there. The status line says how many links changed; they are saved that way with your next
+change. References that still can't be found are listed by **Fix Links…**
+([References](#references)).
+
+**What stays on each Mac**, because it belongs to the Mac and not the client: the app's
+settings (standard grouping lists, the binder layout for new files, saved import layouts and
+filters, which folders were left closed), the Anthropic API key in the Keychain, and the
+connection to Claude (choose **Where Claude may work** again on the other Mac). A reference to
+a file on another disk (nothing in common with the binder's folder but the top of the disk) is
+kept as a full path, and works only where that disk is.
+
 ## 12. Notes
 
 A note is something you want to remember, or want someone else to see, attached to the thing
@@ -1638,8 +1716,10 @@ roll forward window itself (which also has **Set All**).
 | **Roll forward without amounts** | The accounts and description come across with blank amounts. The entry is listed as **needs amounts** and posts nothing until you fill it in and post it. |
 | **Roll forward as reversal** | Every debit and credit is swapped. The entry is dated the first day of the new year. Each line's memo starts with `[Reversal from 2026]`. It is not marked to roll forward again. |
 
-Linked files are not carried to rolled entries unless you tick **Carry workpaper links**; they
-point at last year's workpapers.
+Linked files are not carried to rolled entries unless you tick **Carry workpaper links**. A
+carried link to a workpaper that rolls into next year's binder points at next year's copy (or
+its placeholder); any other carried link keeps pointing at last year's file, written from next
+year's folder (`../2026/…`), wherever you put it.
 
 ### What happens to the binder
 
@@ -1650,7 +1730,7 @@ each file has a choice:
 | Choice | In next year's binder |
 |---|---|
 | **Roll forward** (the default) | The file is copied, under the same name and index. **Its Finder tags are not copied**, so nothing arrives looking already reviewed. |
-| **Placeholder only** | An empty text file is left in its place. It keeps the index, then has `(PLACEHOLDER)`, then the file's own name, then `.txt`: `4000.03 Bank statement.pdf` becomes `4000.03 (PLACEHOLDER) Bank statement.pdf.txt`. Its only content is the path of this year's file. |
+| **Placeholder only** | An empty text file is left in its place. It keeps the index, then has `(PLACEHOLDER)`, then the file's own name, then `.txt`: `4000.03 Bank statement.pdf` becomes `4000.03 (PLACEHOLDER) Bank statement.pdf.txt`. Its only content is where this year's file is, written from next year's binder folder (`../2026/4000 Support/4000.03 Bank statement.pdf`), so it still reads true after the client's folder moves. |
 | **Don't roll forward** (unticked) | Nothing. |
 
 - A **folder** that is ticked is created, with its index number, even if it ends up empty.
@@ -2140,7 +2220,7 @@ entities, entries, accounts or groupings are not.
 | `pending` | Optional, `true` for an entry rolled forward without amounts and not yet completed. A pending entry posts nothing. |
 | `createdAt`, `modifiedAt` | Timestamps. |
 | `lines` | `entity` (a trial balance id), `account` (an account id), `debit`, `credit`, `memo`. |
-| `references` | Referenced files: `path` and `note`, and for a workbook `sheet` (the tab) and optionally `cells` (`B4:D10`). A path is relative to the JSON file's folder when the file is inside it, otherwise absolute. |
+| `references` | Referenced files: `path` and `note`, and for a workbook `sheet` (the tab) and optionally `cells` (`B4:D10`). A path is relative to the JSON file's folder: within the binder, or going up with `..` for a file beside it (`../2025/…`). Only a file on another disk is kept as a full path. A full path written by an older version is made relative when the file is opened. |
 
 **An account**
 
@@ -2324,6 +2404,20 @@ Appearance ▸ Automatic, Light, Dark.
 | Quick Export… | ⌘E |
 | Export Workbook… | ⇧⌘E |
 
+**Help**
+
+| Item | Shortcut | |
+|---|---|---|
+| *(search field)* | | Finds menu commands and sections of this manual. |
+| TB Tool Help | ⌘? | This manual, in the app ([Getting help in the app](#getting-help-in-the-app)). |
+| Help for This Screen | ⌥⌘? | The manual at the section about the screen you are on. |
+| The Manual ▸ | | Each chapter. |
+| Getting Started, Keyboard Shortcuts and Menus, Moving a Client's Folder or Sending It to Another Mac, Troubleshooting | | The manual at that section. |
+| TB Tool on GitHub | | The project's page, in your browser. |
+
+The **?** beside each screen's title and at the right of each window's title bar opens the
+manual at the section about that screen or window.
+
 **Everywhere:** Tab moves between fields and buttons (with *Keyboard navigation* turned on in
 System Settings ▸ Keyboard); **Return presses the button the keyboard is on**, as Space does.
 With the keyboard in a field, Return still does what it always did (Post Entry, Save, Import).
@@ -2354,7 +2448,7 @@ Export, Roll Forward, Trial Balance Settings.
 
 | What | Where |
 |---|---|
-| An engagement | Its `.json` file, wherever you put it. |
+| An engagement | Its `.json` file, wherever you put it. Everything in it that points at a workpaper is written from the file's folder, so the client's folder can move ([section 11](#moving-a-clients-folder-or-sending-it-to-another-mac)). |
 | Backups | `TB Backups/` beside the file. |
 | Standard grouping lists | `~/Library/Application Support/TB Tool/Grouping Lists/`, one JSON file per list. The built-in list appears there only once you change it. |
 | Binder layouts | `~/Library/Application Support/TB Tool/Binder Layouts.json`. It appears only once you change the layout. |
@@ -2364,6 +2458,7 @@ Export, Roll Forward, Trial Balance Settings.
 | Saved filters, column layouts and widths, frozen columns, the zoom, window positions, view choices, light or dark appearance, which binder folders are closed, new-file defaults, the folder Claude may work in | The app's preferences. |
 | The connection to the Claude app (if you connect it) | One entry, `tb-tool`, in `~/Library/Application Support/Claude/claude_desktop_config.json`. |
 | The skill for Claude Code (if you install it) | `~/.claude/skills/tb-tool/SKILL.md`. |
+| This manual, for the Help window | Inside the app: `TB Tool.app/Contents/Resources/manual/`. |
 
 Nothing is sent anywhere unless you start it yourself. There are three things that do:
 
@@ -2376,7 +2471,9 @@ Nothing is sent anywhere unless you start it yourself. There are three things th
   have connected it, lets the Claude app or Claude Code on this Mac read and change the files
   in the folder you allowed. What Claude reads becomes part of your conversation with Claude.
 
-If you never use any of them, TB Tool never makes a network connection.
+If you never use any of them, TB Tool never makes a network connection. (The Help window's
+**On GitHub** and Help ▸ TB Tool on GitHub open your browser; the manual itself is read from
+inside the app.)
 The one time TB Tool talks to another app is when you open a workbook reference: it asks
 Excel, on your Mac, to go to a tab and select cells.
 
@@ -2425,7 +2522,9 @@ on one, these are the things to get right.
   your edit is not in the log, so say what you changed. `tbcli` commands add their own line,
   which is one more reason to prefer them.
 - A reference to a workbook should carry `sheet` (the tab's exact name) and may carry `cells`.
-  Reference paths are relative to the JSON file's folder; use the file's current indexed name.
+  Reference paths are relative to the JSON file's folder (with `../` for a file beside the
+  binder, never a full path), so the client's folder can move; use the file's current indexed
+  name.
 - Do not rename workpapers on disk without updating `references[].path` and `signOffs[].path`
   to match. The app's Binder screen does both.
 - Run `tbcli check file.json` afterwards. It lists everything the app's data check would.
@@ -2483,6 +2582,16 @@ or the Accounts screen's Chart menu.
 
 **A linked file shows as missing.** Fix Links… on the Journal Entries screen. Or open the
 entry, remove the reference, and pick the file again from the binder's list.
+
+**Links went missing after the client's folder was moved or sent to another Mac.** References
+are kept relative to the trial balance file's folder, so they survive a move as long as the
+folders inside the client's folder are as they were. A reference into another year's folder
+needs that year's folder beside this one: if only one year was copied, copy the client's whole
+folder. Then Fix Links… finds anything that did move. See
+[Moving a client's folder](#moving-a-clients-folder-or-sending-it-to-another-mac).
+
+**I can't find something in this manual.** In the app, type in the search field at the top of
+the Help menu, or in **Search the manual** in the Help window (⌘?).
 
 **Tab skips the buttons.** macOS only tabs to buttons when *Keyboard navigation* is on: System
 Settings ▸ Keyboard. With it on, Tab reaches Add Line and the rest, and Return presses them.

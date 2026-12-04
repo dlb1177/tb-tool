@@ -95,6 +95,25 @@ struct TBToolApp: App {
                 Button("Settings…") { model.showAppSettings() }
                     .keyboardShortcut(",")
             }
+            CommandGroup(replacing: .help) {
+                Button("TB Tool Help") { HelpCenter.shared.open() }
+                    .keyboardShortcut("?", modifiers: .command)
+                Button("Help for This Screen") { HelpCenter.shared.open(HelpCenter.topic(for: model.engagement == nil ? nil : model.selection)) }
+                    .keyboardShortcut("?", modifiers: [.command, .option])
+                    .disabled(model.engagement == nil)
+                Divider()
+                Menu("The Manual") {
+                    ForEach(HelpMenu.chapters, id: \.slug) { chapter in
+                        Button(chapter.title) { HelpCenter.shared.open(slug: chapter.slug) }
+                    }
+                }
+                Button("Getting Started") { HelpCenter.shared.open(.gettingStarted) }
+                Button("Keyboard Shortcuts and Menus") { HelpCenter.shared.open(.shortcuts) }
+                Button("Moving a Client's Folder or Sending It to Another Mac") { HelpCenter.shared.open(.movingFolder) }
+                Button("Troubleshooting") { HelpCenter.shared.open(.troubleshooting) }
+                Divider()
+                Button("TB Tool on GitHub") { NSWorkspace.shared.open(URL(string: "https://github.com/dlb1177/tb-tool")!) }
+            }
             CommandMenu("Entries") {
                 Button("New Adjusting Entry") { model.newEntry(.adjusting) }
                     .keyboardShortcut("j")
@@ -148,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SearchFocus.install()
         ZoomSetting.installKeys()
         ReturnPressesFocusedButton.install()
+        ManualSearch.install()
         AppModel.shared.startup()
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--tb-snapshot"), i + 1 < args.count {
@@ -166,4 +186,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+/// The manual's chapters, for Help ▸ The Manual.
+enum HelpMenu {
+    static let chapters: [(title: String, slug: String)] = {
+        guard let manual = HelpCenter.shared.manual else { return [] }
+        return manual.headings.filter { $0.level == 2 && $0.slug != ManualTopic.contents.rawValue }.map { (Manual.plainInline($0.title), $0.slug) }
+    }()
 }

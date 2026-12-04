@@ -255,6 +255,7 @@ do {
         } else {
             try FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
+        next.carryReferences(from: url.deletingLastPathComponent(), to: dest.deletingLastPathComponent())
         try Store.save(next, to: dest)
         print("Rolled \(summary.fromYear) forward to \(dest.lastPathComponent) (year ended \(summary.newPeriodEnd))")
         print("  \(summary.fromYear) balances are PP1; entries: \(summary.entryCounts)")

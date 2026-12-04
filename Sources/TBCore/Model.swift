@@ -248,8 +248,6 @@ public struct JELine: Equatable, Sendable {
     }
 }
 
-/// A workpaper linked to a journal entry. `path` is relative to the trial balance file's folder
-/// when the workpaper lives inside it (so the folder can move), absolute otherwise.
 /// What an import does to a trial balance that already has balances.
 public enum ImportMode: Equatable, Sendable {
     /// What a balance already in the trial balance becomes when the file has the same account.
@@ -266,6 +264,11 @@ public enum ImportMode: Equatable, Sendable {
     case append(Overlap)
 }
 
+/// A workpaper linked to a journal entry. `path` is relative to the trial balance file's folder:
+/// "2000 Client Financials/2000.01 TB.xlsx" for a file in the binder, "../2025/…" for one beside it.
+/// So the links keep working when the client's folder is moved, zipped, or copied to another Mac,
+/// as long as the folders inside it stay as they were. Only a file on another disk (nothing in
+/// common with the binder's folder but the root) is kept as a full path.
 public struct FileReference: Equatable, Sendable {
     public var path: String
     public var note: String
@@ -292,22 +295,24 @@ public struct FileReference: Equatable, Sendable {
     }
 
     public init(file: URL, engagementFolder: URL?) {
-        let filePath = file.standardizedFileURL.path
-        if let folder = engagementFolder?.standardizedFileURL.path {
-            let prefix = folder.hasSuffix("/") ? folder : folder + "/"
-            if filePath.hasPrefix(prefix) {
-                self.init(path: String(filePath.dropFirst(prefix.count)))
-                return
-            }
+        if let folder = engagementFolder, let relative = RelativePath.of(file, from: folder) {
+            self.init(path: relative)
+        } else {
+            self.init(path: file.standardizedFileURL.path)
         }
-        self.init(path: filePath)
     }
 
     public func url(engagementFolder: URL?) -> URL {
         if path.hasPrefix("/") { return URL(fileURLWithPath: path) }
         if path.hasPrefix("~") { return URL(fileURLWithPath: (path as NSString).expandingTildeInPath) }
-        return (engagementFolder ?? URL(fileURLWithPath: "/")).appendingPathComponent(path)
+        return (engagementFolder ?? URL(fileURLWithPath: "/")).appendingPathComponent(path).standardizedFileURL
     }
+
+    /// True when the path is written out in full (or from the home folder) rather than from the binder's folder.
+    public var isFullPath: Bool { path.hasPrefix("/") || path.hasPrefix("~") }
+
+    /// True when the file is inside the binder: not a full path, and not reached by going up with "..".
+    public var isInBinder: Bool { !RelativePath.isOutside(path) }
 
     public var fileName: String { (path as NSString).lastPathComponent }
 }

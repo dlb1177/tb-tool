@@ -145,7 +145,9 @@ the file and the standard binder folders.
 - The engine's posting rules decide. An entry that breaks one is not posted, and the answer
   gives the rules word for word. Fix the entry; never force it.
 - Give each entry references to the workpapers that support it. A reference to an Excel
-  workbook names the tab (`sheet`) and can name `cells`.
+  workbook names the tab (`sheet`) and can name `cells`. References are kept relative to the
+  trial balance file's folder (`../2025/…` for a file in last year's folder), so the client's
+  folder can be moved or sent to another Mac without breaking them.
 - `tb_update_entry` changes an entry, `tb_duplicate_entry` copies one, `tb_delete_entries`
   removes them, `tb_reorder_entries` renumbers, `tb_edit_references` adds, removes or relinks
   references.

@@ -208,6 +208,9 @@ final class AppModel: ObservableObject {
             // hand) may say otherwise; the grouping wins, and the status line says how many changed.
             var e = try Store.decode(try Data(contentsOf: url), aligningTypes: false)
             let retyped = e.alignAccountTypes()
+            // References kept as full paths (an older version, or a folder brought from another Mac)
+            // become paths from this folder; they are saved that way with the next change.
+            let relinked = e.makeReferencesRelative(folder: url.deletingLastPathComponent())
             closeWindows()
             fileURL = url
             diskDate = modificationDate(url)
@@ -220,6 +223,7 @@ final class AppModel: ObservableObject {
             selection = .consolidated
             status = "Opened \(url.lastPathComponent)"
                 + (retyped > 0 ? " — \(retyped) account\(retyped == 1 ? "" : "s") took the account type of \(retyped == 1 ? "its" : "their") grouping" : "")
+                + (relinked > 0 ? " — \(relinked) workpaper link\(relinked == 1 ? " is" : "s are") now kept relative to this folder" : "")
             if remember && !quiet { UserDefaults.standard.set(url.path, forKey: "lastFile") }
         } catch {
             alert = AlertInfo(title: "Couldn't open \(url.lastPathComponent)", message: error.localizedDescription)
@@ -532,6 +536,8 @@ final class AppModel: ObservableObject {
                     ] + (r.alreadyThere.isEmpty ? [] : ["\(r.alreadyThere.count) already there and left alone"]), by: actor)
                 }
             }
+            // Carried links that don't find their file in the new folder keep opening last year's.
+            next.carryReferences(from: url.deletingLastPathComponent(), to: dest.deletingLastPathComponent())
             try Store.save(next, to: dest)
             status = "Rolled forward to \(dest.lastPathComponent)"
             Windows.shared.close("rollforward")
@@ -1024,8 +1030,8 @@ final class AppModel: ObservableObject {
 
     /// A file's path in the binder ("/" between parts), or nil when it is kept somewhere else.
     func binderPath(for url: URL) -> String? {
-        let path = FileReference(file: url, engagementFolder: folder).path
-        return path.hasPrefix("/") ? nil : path
+        let reference = FileReference(file: url, engagementFolder: folder)
+        return reference.isInBinder ? reference.path : nil
     }
 
     // MARK: Linked files

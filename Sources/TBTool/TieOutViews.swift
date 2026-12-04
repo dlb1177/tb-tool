@@ -302,7 +302,7 @@ final class TieOutRun: ObservableObject {
         // The return is linked to each entry when it is kept in the binder.
         let reference = chosenFile(.priorReturn).flatMap { file -> FileReference? in
             let r = FileReference(file: file.url, engagementFolder: model.folder)
-            return r.path.hasPrefix("/") ? nil : FileReference(path: r.path, note: "Prior-year return")
+            return r.isFullPath ? nil : FileReference(path: r.path, note: "Prior-year return")
         }
         var numbers: [String] = []
         let ok = model.mutate("Post Tie-Out Entries", notes: ["Posted \(chosen.count) entr\(chosen.count == 1 ? "y" : "ies") proposed by Claude (\(servedBy)) to tie the books to the prior-year return, after review"]) {

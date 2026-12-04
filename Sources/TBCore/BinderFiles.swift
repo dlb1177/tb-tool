@@ -767,10 +767,19 @@ public enum BinderRoller {
                 }
                 try fm.createDirectory(at: folder, withIntermediateDirectories: true)
                 if choice == .placeholder {
-                    // Empty but for where last year's file is (and, for a stand-in rolled again, what it pointed to).
-                    var text = source.path + "\n"
-                    if item.isPlaceholder, let earlier = try? String(contentsOf: source, encoding: .utf8), !earlier.trimmed.isEmpty { text += earlier.trimmed + "\n" }
-                    try Data(text.utf8).write(to: target, options: .atomic)
+                    // Empty but for where last year's file is (and, for a stand-in rolled again, what it pointed to),
+                    // each written from the new binder's folder ("../2026/…") so it still reads true after the client's folder moves.
+                    func fromHere(_ url: URL) -> String { RelativePath.of(url, from: destination) ?? url.standardizedFileURL.path }
+                    var lines = [fromHere(source)]
+                    if item.isPlaceholder, let earlier = try? String(contentsOf: source, encoding: .utf8) {
+                        for line in earlier.split(separator: "\n").map({ String($0).trimmed }) where !line.isEmpty {
+                            let was = line.hasPrefix("/") || line.hasPrefix("~")
+                                ? URL(fileURLWithPath: (line as NSString).expandingTildeInPath)
+                                : tree.root.appendingPathComponent(line).standardizedFileURL
+                            lines.append(fromHere(was))
+                        }
+                    }
+                    try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: target, options: .atomic)
                     result.placeholders += 1
                     if name != item.name { result.renamed.append(BinderRename(from: item.path, to: item.parentPath.isEmpty ? name : item.parentPath + "/" + name)) }
                 } else {

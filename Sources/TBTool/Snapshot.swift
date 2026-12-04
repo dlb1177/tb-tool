@@ -1517,6 +1517,61 @@ enum Snapshotter {
                     }
                 }
             }))
+            // Help: the ? on a screen, the ? in a window's title bar, searching the manual, the Help menu.
+            func helpWindow() -> NSWindow? { NSApp.windows.first { $0.identifier?.rawValue == "help" && $0.isVisible } }
+            steps.append(("two-help-screen", {
+                Windows.shared.closeAll()
+                model.selection = .binder
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    let helps = findAll(NSButton.self, in: mainWindow()?.contentView).filter { $0.bezelStyle == .helpButton }
+                    say("? buttons on the Binder screen: \(helps.count)")
+                    if let b = helps.first { click(b, at: NSPoint(x: b.bounds.midX, y: b.bounds.midY)) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        say("a click on it opens help: \(helpWindow() != nil), at “\(HelpCenter.shared.request?.slug ?? "nothing")”")
+                    }
+                }
+            }))
+            steps.append(("two-help-link", {
+                // Following a link inside the manual: the Contents page's link to chapter 18.
+                HelpCenter.shared.open(.contents)
+            }))
+            steps.append(("two-help-search", {
+                // Typing into the help window's search field the way a person would.
+                guard let w = helpWindow(), let field = findAll(NSTextField.self, in: w.contentView).first(where: { $0.isEditable }) else { return say("no search field") }
+                w.makeKeyAndOrderFront(nil)
+                w.makeFirstResponder(field)
+                (w.fieldEditor(true, for: field) as? NSTextView)?.insertText("relative", replacementRange: NSRange(location: 0, length: 0))
+                say("searched the manual for “relative”: \(HelpCenter.shared.manual?.search("relative").map { Manual.plainInline($0.heading.title) } ?? [])")
+            }))
+            steps.append(("two-help-result", {
+                // Return in the search field goes to the first section found.
+                guard let w = helpWindow(), let editor = w.firstResponder as? NSTextView else { return say("the search field doesn't have the keyboard") }
+                editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            }))
+            steps.append(("two-help-window", {
+                // A window's own ? in its title bar.
+                Windows.shared.close("help")
+                model.newEntry(.adjusting)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("entry:") ?? false }) else { return say("no entry window") }
+                    let buttons = w.titlebarAccessoryViewControllers.flatMap { findAll(NSButton.self, in: $0.view) }
+                    say("the entry window's title bar has \(buttons.count) ? button")
+                    let windows = NSApp.windows.filter { $0.isVisible && $0.identifier != nil && !($0.identifier!.rawValue.hasPrefix("main")) }
+                    say("every open window with a ?: \(windows.map { "\($0.identifier!.rawValue.split(separator: ":")[0]) \($0.titlebarAccessoryViewControllers.count)" })")
+                    buttons.first?.performClick(nil)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { say("pressing it opens help at “\(HelpCenter.shared.request?.slug ?? "nothing")”") }
+                }
+            }))
+            steps.append(("two-help-menu", {
+                let menu = NSApp.mainMenu?.items.first { $0.title == "Help" }?.submenu
+                say("Help menu: \(menu?.items.map { $0.isSeparatorItem ? "—" : $0.title } ?? [])")
+                say("Help ▸ The Manual: \(menu?.items.first { $0.title == "The Manual" }?.submenu?.items.count ?? 0) chapters")
+                let search = ManualSearch.shared
+                search.searchForItems(withSearch: "move binder", resultLimit: 5) { items in
+                    say("Help menu search “move binder”: \(items.compactMap { search.localizedTitles(forItem: $0).first })")
+                }
+                Windows.shared.closeAll()
+            }))
             steps.append(("two-zoom-reset", {
                 Windows.shared.closeAll()
                 ZoomSetting.shared.set(1.0, remember: false)

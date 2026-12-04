@@ -77,7 +77,7 @@ hand, except to check it is there:
    a new chat.
 
 If they don't appear, look at `~/Library/Logs/Claude/mcp*.log`. The server writes one line
-there when it starts (`tbmcp 2.0.0 ready: 60 tools`), and nothing else unless something is
+there when it starts (`tbmcp 2.1.0 ready: 60 tools`), and nothing else unless something is
 wrong.
 
 ## Connect it to Claude Code

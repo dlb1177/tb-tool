@@ -45,6 +45,13 @@ struct WelcomeView: View {
                 Button("New Trial Balance File…") { model.newFilePanel() }
             }
             .controlSize(.large)
+            Button {
+                HelpCenter.shared.open(.gettingStarted)
+            } label: {
+                Label("New to TB Tool? Read how to get started", systemImage: "book")
+            }
+            .buttonStyle(.link)
+            .help("Opens the manual (Help ▸ TB Tool Help, ⌘?)")
             if !model.candidates.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("In this folder")
@@ -80,7 +87,7 @@ struct MainView: View {
         } detail: {
             VStack(spacing: 0) {
                 // The working area follows the zoom, and scrolls when the window is too small for it.
-                Zoomed { detail.frame(maxWidth: .infinity, maxHeight: .infinity) }
+                Zoomed { detail.frame(maxWidth: .infinity, maxHeight: .infinity).environment(\.helpTopic, HelpCenter.topic(for: model.selection)) }
                 Divider()
                 statusBar
             }
