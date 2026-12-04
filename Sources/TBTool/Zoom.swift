@@ -84,6 +84,14 @@ final class ZoomHost: NSView {
         host.rootView = root
     }
 
+    /// SwiftUI keeps a window's Tab order up to date only when its hosting view is the window's
+    /// content. Here it is inside this view, so AppKit is asked to: otherwise fields that appear
+    /// after the window opens (a journal entry's added lines) can't be tabbed to.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        window?.autorecalculatesKeyViewLoop = true
+    }
+
     override func layout() {
         super.layout()
         let zoom = CGFloat(ZoomSetting.shared.factor)

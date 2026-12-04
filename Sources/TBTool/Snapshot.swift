@@ -1600,6 +1600,52 @@ enum Snapshotter {
                 next()
             }))
             // The real clicks take a while: give them time before the walkthrough ends.
+            steps.append(("two-tab", {
+                // Tab through a journal entry after adding lines: every line's fields should be reached.
+                Windows.shared.closeAll()
+                guard let id = model.engagement?.journalEntries.first?.id else { return say("tab: no entries") }
+                func run(_ zoom: Double, then next: @escaping () -> Void) {
+                    Windows.shared.closeAll()
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    model.editEntry(id)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        guard let editor = NSApp.windows.first(where: { $0.isVisible && $0.title.hasPrefix("Journal Entry") }),
+                              let add = findAll(NSButton.self, in: editor.contentView).first(where: { $0.keyEquivalent == "l" }) else { say("tab: no editor"); return next() }
+                        add.performClick(nil)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            add.performClick(nil)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                let fields = findAll(NSTextField.self, in: editor.contentView).filter { $0.isEditable && !$0.isHiddenOrHasHiddenAncestor }
+                                    .sorted { a, b in
+                                        let fa = a.convert(a.bounds, to: nil), fb = b.convert(b.bounds, to: nil)
+                                        return abs(fa.midY - fb.midY) > 4 ? fa.midY > fb.midY : fa.minX < fb.minX
+                                    }
+                                func name(_ r: NSResponder?) -> String {
+                                    guard let r else { return "-" }
+                                    let view = ((r as? NSTextView)?.delegate as? NSView) ?? (r as? NSView)
+                                    if let v = view as? NSTextField, let i = fields.firstIndex(where: { $0 === v }) { return "f\(i)" }
+                                    if let b = view as? NSButton { let f = b.convert(b.bounds, to: nil); return "[\(b.title)\(b.keyEquivalent)@\(Int(f.minX)),\(Int(f.minY))]" }
+                                    return String(describing: type(of: r))
+                                }
+                                // Tab from line 2's memo, as a Tab key in a field does it.
+                                if fields.count > 9 {
+                                    editor.makeFirstResponder(fields[9])
+                                    var steps: [String] = [name(editor.firstResponder)]
+                                    for _ in 0..<12 {
+                                        let current = ((editor.firstResponder as? NSTextView)?.delegate as? NSView) ?? (editor.firstResponder as? NSView)
+                                        if let current { editor.selectKeyView(following: current) }
+                                        steps.append(name(editor.firstResponder))
+                                    }
+                                    say("tab from line 2 memo \(ZoomSetting.shared.percent): " + steps.joined(separator: " → "))
+                                }
+                                say("tab \(ZoomSetting.shared.percent): \(fields.count) fields: " + fields.enumerated().map { "f\($0.offset)@\(Int($0.element.convert($0.element.bounds, to: nil).minX)),\(Int($0.element.convert($0.element.bounds, to: nil).minY))" }.joined(separator: " "))
+                                Windows.shared.closeAll(); next()
+                            }
+                        }
+                    }
+                }
+                run(1.0) { run(1.5) { ZoomSetting.shared.set(1.0, remember: false) } }
+            }))
             for _ in 0..<30 { steps.append(("two-real-wait", {})) }
             steps.append(("two-zoom-button", {
                 // Does a button made by SwiftUI answer a click where it is drawn, at each zoom?
