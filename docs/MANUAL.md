@@ -624,7 +624,9 @@ their own size. The status bar at the bottom says what the zoom is when you chan
 
 A zoomed page is laid out again for the room it has, as it would be in a smaller or larger
 window, so nothing is cut off: at 150% a grid shows fewer rows and columns and scrolls for the
-rest.
+rest. When a screen's buttons don't all fit beside its title, the title is shortened first and
+the rest of the row is a scroll away to the right. Clicks, double-clicks, right-clicks and drags
+land on what is under the pointer at every zoom.
 
 ### Windows of any size
 

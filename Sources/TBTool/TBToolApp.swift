@@ -166,6 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppearanceChoice.apply()
         SearchFocus.install()
         ZoomSetting.installKeys()
+        ZoomEvents.install()
         ReturnPressesFocusedButton.install()
         ManualSearch.install()
         AppModel.shared.startup()

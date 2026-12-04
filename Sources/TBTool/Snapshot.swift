@@ -1225,6 +1225,382 @@ enum Snapshotter {
                 }
                 probe(1.0) { probe(1.5) { probe(0.7) { ZoomSetting.shared.set(1.0, remember: false) } } }
             }))
+            steps.append(("two-real", {
+                // Real clicks, through the window server, at what AppKit says is where things are.
+                Windows.shared.closeAll()
+                model.selection = .consolidated
+                NSApp.activate(ignoringOtherApps: true)
+                // On top of everything for the length of the test, so the clicks can only reach it.
+                mainWindow()?.level = .floating
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                func real(_ windowPoint: NSPoint, in window: NSWindow) -> Bool {
+                    let screen = window.convertPoint(toScreen: windowPoint)
+                    // Only ever click this app's own window.
+                    guard NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0) == window.windowNumber else { return false }
+                    let top = NSScreen.screens[0].frame.maxY
+                    let p = CGPoint(x: screen.x, y: top - screen.y)
+                    for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                        CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                        usleep(60_000)
+                    }
+                    return true
+                }
+                func popovers() -> Int { NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.count }
+                func probe(_ zoom: Double, then next: @escaping () -> Void) {
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content),
+                              let table = tables(window).first else { say("real: nothing to click"); return next() }
+                        table.deselectAll(nil)
+                        let rows = table.rows(in: table.visibleRect)
+                        let row = rows.location + min(4, max(0, rows.length - 2))
+                        let rect = table.rect(ofRow: row).intersection(table.visibleRect)
+                        let at = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+                        let sent = real(at, in: window)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            say("real \(ZoomSetting.shared.percent): click on grid row \(row)\(sent ? "" : " NOT SENT") → selected \(Array(table.selectedRowIndexes))")
+                            guard let field = findAll(NSTextField.self, in: zoomHost).first(where: { $0.isEditable }) else { return next() }
+                            window.makeFirstResponder(nil)
+                            let box = field.convert(field.bounds, to: nil)
+                            let sent2 = real(NSPoint(x: box.midX, y: box.midY), in: window)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                let editing = (window.firstResponder as? NSTextView)?.delegate as? NSTextField === field
+                                say("real \(ZoomSetting.shared.percent): click on the filter field\(sent2 ? "" : " NOT SENT") → \(editing ? "typing in it" : "not in it (first responder \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "none"))")")
+                                window.makeFirstResponder(nil)
+                                let before = popovers()
+                                let shown = NSPoint(x: box.maxX + 131 * zoom, y: box.midY)
+                                let sent3 = real(shown, in: window)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                    say("real \(ZoomSetting.shared.percent): click on Columns\(sent3 ? "" : " NOT SENT") → \(popovers() > before ? "opens the list" : "nothing")")
+                                    NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }.forEach { $0.close() }
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next() }
+                                }
+                            }
+                        }
+                    }
+                }
+                probe(1.0) { probe(1.5) { probe(0.7) { probe(1.25) { ZoomSetting.shared.set(1.0, remember: false); mainWindow()?.level = .normal } } } }
+            }))
+            steps.append(("two-real-screens", {
+                // A real click on a row of every list and grid on every screen, at several zooms.
+                Windows.shared.closeAll()
+                NSApp.activate(ignoringOtherApps: true)
+                mainWindow()?.level = .floating
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                func real(_ windowPoint: NSPoint, in window: NSWindow) -> Bool {
+                    let screen = window.convertPoint(toScreen: windowPoint)
+                    guard NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0) == window.windowNumber else { return false }
+                    let p = CGPoint(x: screen.x, y: NSScreen.screens[0].frame.maxY - screen.y)
+                    for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                        CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                        usleep(60_000)
+                    }
+                    return true
+                }
+                let screens: [(String, SidebarItem)] = [("Journal", .journal), ("Accounts", .accounts), ("Groupings", .groupings), ("Reports", .reports),
+                                                         ("Binder", .binder), ("Notes", .notes), ("Change Log", .changeLog), ("Ashford", .entity(model.engagement?.entities.first?.id ?? ""))]
+                var queue: [(String, SidebarItem, Double)] = []
+                for z in [1.0, 1.5, 0.8] { for s in screens { queue.append((s.0, s.1, z)) } }
+                func next() {
+                    guard !queue.isEmpty else { ZoomSetting.shared.set(1.0, remember: false); mainWindow()?.level = .normal; say("real screens: done"); return }
+                    let (name, item, zoom) = queue.removeFirst()
+                    model.selection = item
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return next() }
+                        let grids = findAll(NSTableView.self, in: zoomHost).filter { !$0.isHidden && $0.numberOfRows > 2 && $0.visibleRect.height > 40 }
+                        guard let table = grids.first else { say("real \(name) \(ZoomSetting.shared.percent): no list"); return next() }
+                        table.deselectAll(nil)
+                        let rows = table.rows(in: table.visibleRect)
+                        let row = rows.location + min(2, rows.length - 1)
+                        let rect = table.rect(ofRow: row).intersection(table.visibleRect)
+                        let at = table.convert(NSPoint(x: rect.minX + min(60, rect.width / 2), y: rect.midY), to: nil)
+                        let hit = content.superview?.hitTest(at)
+                        let sent = real(at, in: window)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            let selected = Array(table.selectedRowIndexes)
+                            say("real \(name) \(ZoomSetting.shared.percent): \(type(of: table)) row \(row)\(sent ? "" : " NOT SENT") → selected \(selected)\(selected == [row] ? "" : "   <<< WRONG") (hit \(hit.map { String(describing: type(of: $0)) } ?? "-"))")
+                            next()
+                        }
+                    }
+                }
+                next()
+            }))
+            steps.append(("two-real-look", {
+                // A real click in the middle of each SwiftUI screen, then the real screen with a cross where it went.
+                Windows.shared.closeAll()
+                NSApp.activate(ignoringOtherApps: true)
+                mainWindow()?.level = .floating
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                var screens: [(String, SidebarItem)] = [("binder", .binder), ("notes", .notes), ("changelog", .changeLog), ("journal", .journal), ("tools", .tools)]
+                if ProcessInfo.processInfo.environment["TB_LOOK_GRIDS"] != nil {
+                    screens = [("consolidated", .consolidated), ("ashford", .entity(model.engagement?.entities.first?.id ?? "")), ("reports", .reports), ("accounts", .accounts), ("groupings", .groupings)]
+                }
+                var queue: [(String, SidebarItem, Double)] = []
+                for z in [1.0, 1.5, 0.8] { for s in screens { queue.append((s.0, s.1, z)) } }
+                func next() {
+                    guard !queue.isEmpty else { ZoomSetting.shared.set(1.0, remember: false); mainWindow()?.level = .normal; say("look: done"); return }
+                    let (name, item, zoom) = queue.removeFirst()
+                    model.selection = item
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                        guard let window = mainWindow(), let content = window.contentView, let zoomHost = find(ZoomHost.self, in: content) else { return next() }
+                        let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                        let at = NSPoint(x: area.minX + area.width * 0.25, y: area.maxY - min(area.height * 0.4, 330))
+                        let screen = window.convertPoint(toScreen: at)
+                        guard NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0) == window.windowNumber else { say("look \(name): not sent"); return next() }
+                        let p = CGPoint(x: screen.x, y: NSScreen.screens[0].frame.maxY - screen.y)
+                        for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                            CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                            usleep(60_000)
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                            if let image = screenImage(of: window) {
+                                let rep = NSBitmapImageRep(cgImage: image)
+                                let scale = CGFloat(image.width) / window.frame.width
+                                NSGraphicsContext.saveGraphicsState()
+                                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+                                NSColor.red.setStroke()
+                                let x = at.x * scale, y = at.y * scale
+                                let cross = NSBezierPath(); cross.lineWidth = 3
+                                cross.move(to: NSPoint(x: x - 30, y: y)); cross.line(to: NSPoint(x: x + 30, y: y))
+                                cross.move(to: NSPoint(x: x, y: y - 30)); cross.line(to: NSPoint(x: x, y: y + 30)); cross.stroke()
+                                NSGraphicsContext.restoreGraphicsState()
+                                try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("look-\(name)-\(Int(zoom * 100)).png"))
+                            }
+                            say("look \(name) \(ZoomSetting.shared.percent): binder selection \(BinderScreen.current?.selection.map { ($0 as NSString).lastPathComponent } ?? [])")
+                            next()
+                        }
+                    }
+                }
+                next()
+            }))
+            steps.append(("two-real-binder", {
+                // Real clicks down the binder's rows at 150%, at the heights the rows are drawn.
+                Windows.shared.closeAll()
+                NSApp.activate(ignoringOtherApps: true)
+                mainWindow()?.level = .floating
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                model.selection = .binder
+                ZoomSetting.shared.set(1.5, remember: false)
+                // Measured from the screen: 2000.01 … 2000.06, from the top of the window.
+                var heights: [CGFloat] = [288, 326, 363, 400, 438, 475]
+                func next() {
+                    guard let window = mainWindow(), !heights.isEmpty else { ZoomSetting.shared.set(1.0, remember: false); mainWindow()?.level = .normal; return }
+                    let y = heights.removeFirst()
+                    let at = NSPoint(x: 533, y: window.frame.height - y)
+                    let screen = window.convertPoint(toScreen: at)
+                    guard NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0) == window.windowNumber else { say("binder: not sent"); return }
+                    let p = CGPoint(x: screen.x, y: NSScreen.screens[0].frame.maxY - screen.y)
+                    for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                        CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                        usleep(60_000)
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        say("binder 150%: click \(Int(y)) down → \(BinderScreen.current?.selection.map { ($0 as NSString).lastPathComponent } ?? [])")
+                        next()
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { next() }
+            }))
+            steps.append(("two-real-more", {
+                // Double-clicks, right-clicks, the ? button and a second window, with real events, zoomed.
+                Windows.shared.closeAll()
+                NSApp.activate(ignoringOtherApps: true)
+                mainWindow()?.level = .floating
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                enum Kind { case click, double, right }
+                var traced = false
+                NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { _ in
+                    guard !traced else { return }; traced = true
+                    say("menu stack:\n" + Thread.callStackSymbols.prefix(30).joined(separator: "\n"))
+                }
+                // Points measured on the captures, in points from the window's top left.
+                let plan: [(String, SidebarItem?, Double, NSPoint, Kind)] = [
+                    ("journal-card", .journal, 1.5, NSPoint(x: 643, y: 590), .click),
+                    ("journal-deselect", .journal, 1.5, NSPoint(x: 479, y: 207), .click),
+                    ("journal-right", .journal, 1.5, NSPoint(x: 643, y: 590), .right),
+                    ("binder-right", .binder, 1.5, NSPoint(x: 573, y: 438), .right),
+                    ("binder-help", .binder, 1.5, NSPoint(x: 362, y: 82), .click),
+                    ("journal-double", .journal, 1.5, NSPoint(x: 643, y: 590), .double),
+                    ("journal80-card", .journal, 0.8, NSPoint(x: 444, y: 497), .click),
+                    ("journal80-right", .journal, 0.8, NSPoint(x: 444, y: 497), .right),
+                    ("journal80-help", .journal, 0.8, NSPoint(x: 356, y: 68), .click),
+                    ("journal80-double", .journal, 0.8, NSPoint(x: 444, y: 497), .double),
+                    ("binder-check", .binder, 1.5, NSPoint(x: 1136, y: 163), .click),
+                    ("binder-check-again", .binder, 1.5, NSPoint(x: 1136, y: 163), .click),
+                    ("notes80-check", .notes, 0.8, NSPoint(x: 915, y: 113), .click),
+                    ("notes80-check-again", .notes, 0.8, NSPoint(x: 915, y: 113), .click),
+                ]
+                var queue = ProcessInfo.processInfo.environment["TB_MORE_ONLY"].map { only in plan.filter { $0.0.hasPrefix(only) || $0.0.contains("-check") } } ?? plan
+                func send(_ p: CGPoint, _ kind: Kind) {
+                    let (down, up, button): (CGEventType, CGEventType, CGMouseButton) = kind == .right ? (.rightMouseDown, .rightMouseUp, .right) : (.leftMouseDown, .leftMouseUp, .left)
+                    for n in 1...(kind == .double ? 2 : 1) {
+                        for t in [down, up] {
+                            let event = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: button)
+                            event?.setIntegerValueField(.mouseEventClickState, value: Int64(n))
+                            event?.post(tap: .cghidEventTap)
+                            usleep(40_000)
+                        }
+                    }
+                }
+                func titles() -> [String] { NSApp.windows.filter { $0.isVisible && !$0.title.isEmpty && $0.identifier?.rawValue.hasPrefix("main") != true }.map(\.title) }
+                func shoot(_ window: NSWindow, _ at: NSPoint, _ name: String, menus: Bool) {
+                    typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+                    var image = screenImage(of: window)
+                    if menus, let symbol = dlsym(dlopen(nil, RTLD_NOW), "CGWindowListCreateImage") {
+                        // Everything on screen over the window, so an open menu shows. (The window floats on top.)
+                        let f = window.frame
+                        let rect = CGRect(x: f.minX, y: NSScreen.screens[0].frame.maxY - f.maxY, width: f.width, height: f.height)
+                        image = unsafeBitCast(symbol, to: Capture.self)(rect, 1, 0, 0)?.takeRetainedValue() ?? image
+                    }
+                    guard let image else { return }
+                    let rep = NSBitmapImageRep(cgImage: image)
+                    let scale = CGFloat(image.width) / window.frame.width
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+                    NSColor.red.setStroke()
+                    let x = at.x * scale, y = at.y * scale
+                    let cross = NSBezierPath(); cross.lineWidth = 3
+                    cross.move(to: NSPoint(x: x - 30, y: y)); cross.line(to: NSPoint(x: x + 30, y: y))
+                    cross.move(to: NSPoint(x: x, y: y - 30)); cross.line(to: NSPoint(x: x, y: y + 30)); cross.stroke()
+                    NSGraphicsContext.restoreGraphicsState()
+                    try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("more-\(name).png"))
+                }
+                func next() {
+                    guard !queue.isEmpty else { ZoomSetting.shared.set(1.0, remember: false); mainWindow()?.level = .normal; say("more: done"); return }
+                    let (name, item, zoom, top, kind) = queue.removeFirst()
+                    Windows.shared.closeAll()
+                    NSApp.windows.filter { $0.isVisible && $0.title.contains("Help") }.forEach { $0.close() }
+                    if let item { model.selection = item }
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    mainWindow()?.makeKeyAndOrderFront(nil)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                        guard let window = mainWindow() else { return next() }
+                        let at = NSPoint(x: top.x, y: window.frame.height - top.y)
+                        let screen = window.convertPoint(toScreen: at)
+                        guard NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0) == window.windowNumber else { say("more \(name): not sent"); return next() }
+                        let before = titles()
+                        send(CGPoint(x: screen.x, y: NSScreen.screens[0].frame.maxY - screen.y), kind)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                            shoot(window, at, name, menus: kind == .right)
+                            let opened = titles().filter { !before.contains($0) }
+                            say("more \(name) \(ZoomSetting.shared.percent): new windows \(opened)  key \(NSApp.keyWindow?.title ?? "-")")
+                            if kind == .right {
+                                // Close the menu.
+                                for down in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down)?.post(tap: .cghidEventTap) }
+                            }
+                            if kind == .double, let editor = NSApp.windows.first(where: { $0.isVisible && opened.contains($0.title) }),
+                               let host = find(ZoomHost.self, in: editor.contentView) {
+                                // A click in the entry window: on its first text field, then a capture of it.
+                                mainWindow()?.level = .normal; editor.level = .floating; editor.makeKeyAndOrderFront(nil)
+                                let fields = findAll(NSTextField.self, in: host).filter { $0.isEditable && !$0.isHidden }
+                                guard let field = fields.first else { say("more \(name): no fields in \(editor.title)"); return DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { next() } }
+                                let box = field.convert(field.bounds, to: nil)
+                                let p = NSPoint(x: box.midX, y: box.midY)
+                                let s = editor.convertPoint(toScreen: p)
+                                guard NSWindow.windowNumber(at: s, belowWindowWithWindowNumber: 0) == editor.windowNumber else { say("more \(name): editor covered at \(s) editor \(editor.frame) screen \(NSScreen.screens[0].frame) top window \(NSWindow.windowNumber(at: s, belowWindowWithWindowNumber: 0)) titled \(NSApp.windows.first { $0.windowNumber == NSWindow.windowNumber(at: s, belowWindowWithWindowNumber: 0) }?.title ?? "not ours") field \(field.placeholderString ?? field.stringValue)"); return next() }
+                                send(CGPoint(x: s.x, y: NSScreen.screens[0].frame.maxY - s.y), .click)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                                    let editing = (editor.firstResponder as? NSTextView)?.delegate as? NSTextField === field
+                                    say("more \(name): click in the entry window's first field → \(editing ? "typing in it" : "not in it")")
+                                    shoot(editor, NSPoint(x: p.x, y: editor.frame.height - (editor.frame.height - p.y)), name + "-editor", menus: false)
+                                    editor.level = .normal
+                                    mainWindow()?.level = .floating
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next() }
+                                }
+                                return
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { next() }
+                        }
+                    }
+                }
+                next()
+            }))
+            steps.append(("two-real-focus", {
+                // At 150%: the binder knows which row the mouse went down on, and the search box
+                // lets go of the keyboard when the click is somewhere else.
+                Windows.shared.closeAll()
+                NSApp.activate(ignoringOtherApps: true)
+                mainWindow()?.level = .floating
+                mainWindow()?.makeKeyAndOrderFront(nil)
+                model.selection = .binder
+                ZoomSetting.shared.set(1.5, remember: false)
+                func post(_ types: [CGEventType], _ top: NSPoint) -> Bool {
+                    guard let window = mainWindow() else { return false }
+                    let screen = window.convertPoint(toScreen: NSPoint(x: top.x, y: window.frame.height - top.y))
+                    guard NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0) == window.windowNumber else { return false }
+                    for t in types {
+                        CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: CGPoint(x: screen.x, y: NSScreen.screens[0].frame.maxY - screen.y), mouseButton: .left)?.post(tap: .cghidEventTap)
+                        usleep(50_000)
+                    }
+                    return true
+                }
+                func typing() -> String {
+                    guard let window = mainWindow(), let editor = window.firstResponder as? NSTextView, editor.delegate is NSTextField else { return "not typing (\(mainWindow()?.firstResponder.map { String(describing: type(of: $0)) } ?? "-"), hit \(mainWindow().flatMap { w in w.contentView?.superview?.hitTest(NSPoint(x: 801, y: w.frame.height - 164)) }.map { String(describing: type(of: $0)) } ?? "-"))" }
+                    return "typing (search box sees it: \(SearchFocus.active.map { SearchFocus.window(typingIn: $0.frame) != nil } ?? false))"
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    // Row 2000.05, pressed and held.
+                    let sent = post([.leftMouseDown], NSPoint(x: 573, y: 438))
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        say("focus: mouse down on 2000.05\(sent ? "" : " NOT SENT") → pressed \(BinderScreen.current?.pressed.map { ($0.path as NSString).lastPathComponent } ?? "nothing")")
+                        _ = post([.leftMouseUp], NSPoint(x: 573, y: 438))
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            _ = post([.leftMouseDown, .leftMouseUp], NSPoint(x: 801, y: 164))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                say("focus: click in the search box → \(typing())")
+                                _ = post([.leftMouseDown, .leftMouseUp], NSPoint(x: 508, y: 82))
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                    say("focus: click on the header beside it → \(typing())")
+                                    ZoomSetting.shared.set(1.0, remember: false)
+                                    mainWindow()?.level = .normal
+                                }
+                            }
+                        }
+                    }
+                }
+            }))
+            steps.append(("two-hit-controls", {
+                // Every AppKit control on every screen, at several zooms: does a click at its
+                // middle go to it?
+                Windows.shared.closeAll()
+                let screens: [(String, SidebarItem)] = [("Consolidated", .consolidated), ("Ashford", .entity(model.engagement?.entities.first?.id ?? "")),
+                                                         ("Journal", .journal), ("Accounts", .accounts), ("Groupings", .groupings), ("Reports", .reports),
+                                                         ("Binder", .binder), ("Notes", .notes), ("Tools", .tools), ("Change Log", .changeLog)]
+                var queue: [(String, SidebarItem, Double)] = []
+                for z in [1.0, 1.5, 0.8, 1.25, 2.0] { for s in screens { queue.append((s.0, s.1, z)) } }
+                var total = 0, wrong = 0
+                func next() {
+                    guard !queue.isEmpty else { ZoomSetting.shared.set(1.0, remember: false); say("controls: \(total - wrong) of \(total) right"); return }
+                    let (name, item, zoom) = queue.removeFirst()
+                    model.selection = item
+                    ZoomSetting.shared.set(zoom, remember: false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        guard let window = mainWindow(), let content = window.contentView, let frame = content.superview,
+                              let zoomHost = find(ZoomHost.self, in: content) else { return next() }
+                        let area = zoomHost.convert(zoomHost.bounds, to: nil)
+                        var misses: [String] = []
+                        for control in findAll(NSControl.self, in: zoomHost) where !control.isHiddenOrHasHiddenAncestor && control.isEnabled {
+                            if control.superview is NSControl || control is NSTableView || control is NSScroller { continue }
+                            if control.enclosingScrollView.map({ $0.documentView is NSTableView }) ?? false { continue }
+                            let box = control.convert(control.bounds, to: nil)
+                            guard box.width > 4, box.height > 4, area.contains(NSPoint(x: box.midX, y: box.midY)) else { continue }
+                            total += 1
+                            let hit = frame.hitTest(frame.convert(NSPoint(x: box.midX, y: box.midY), from: nil))
+                            if !(hit.map { $0 === control || $0.isDescendant(of: control) } ?? false) {
+                                wrong += 1
+                                misses.append("\(type(of: control)) '\((control as? NSButton)?.title ?? control.stringValue)' at \(box.integral) → \(hit.map { "\(type(of: $0)) \($0.convert($0.bounds, to: nil).integral)" } ?? "nothing")")
+                            }
+                        }
+                        if !misses.isEmpty { say("controls \(name) \(ZoomSetting.shared.percent): \(misses)") }
+                        next()
+                    }
+                }
+                next()
+            }))
+            // The real clicks take a while: give them time before the walkthrough ends.
+            for _ in 0..<30 { steps.append(("two-real-wait", {})) }
             steps.append(("two-zoom-button", {
                 // Does a button made by SwiftUI answer a click where it is drawn, at each zoom?
                 Windows.shared.closeAll()
@@ -1595,6 +1971,11 @@ enum Snapshotter {
                 if let png = rep.representation(using: .png, properties: [:]) {
                     try? png.write(to: dir.appendingPathComponent("\(name)-\(tag).png"))
                 }
+                // --tb-screen: also the window as the window server shows it, to compare with what AppKit draws.
+                if args.contains("--tb-screen"), let image = screenImage(of: window),
+                   let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) {
+                    try? png.write(to: dir.appendingPathComponent("\(name)-\(tag)-screen.png"))
+                }
             }
         }
 
@@ -1633,6 +2014,15 @@ enum Snapshotter {
             NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { step(0) }
         }
+    }
+
+    /// The window as it is on screen. (CGWindowListCreateImage is looked up by name: newer SDKs
+    /// hide it, but it still captures an app's own windows.)
+    private static func screenImage(of window: NSWindow) -> CGImage? {
+        typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        guard let symbol = dlsym(dlopen(nil, RTLD_NOW), "CGWindowListCreateImage") else { return nil }
+        // 8: just this window; 1: without its shadow.
+        return unsafeBitCast(symbol, to: Capture.self)(.null, 8, UInt32(window.windowNumber), 1)?.takeRetainedValue()
     }
 
     private static func findAll<T: NSView>(_ type: T.Type, in view: NSView?) -> [T] {

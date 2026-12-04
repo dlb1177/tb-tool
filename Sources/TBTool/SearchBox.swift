@@ -71,9 +71,16 @@ enum SearchFocus {
     /// gives it, from the top left of the window's content).
     private static func isTyping(in window: NSWindow, at frame: CGRect) -> Bool {
         guard let editor = window.firstResponder as? NSTextView, let field = editor.delegate as? NSView, let content = window.contentView else { return false }
-        var box = field.convert(field.bounds, to: content)
-        if !content.isFlipped { box.origin.y = content.bounds.height - box.maxY }
-        return frame.insetBy(dx: -8, dy: -8).contains(NSPoint(x: box.midX, y: box.midY))
+        let middle = field.convert(NSPoint(x: field.bounds.midX, y: field.bounds.midY), to: nil)
+        return frame.insetBy(dx: -8, dy: -8).contains(swiftUIPoint(middle, in: window, content: content))
+    }
+
+    /// A point in the window where SwiftUI's frames have it: from the top left of the content,
+    /// and, in a zoomed area, unzoomed.
+    static func swiftUIPoint(_ point: NSPoint, in window: NSWindow, content: NSView) -> NSPoint {
+        var p = content.convert(ZoomEvents.swiftUILocation(point, in: window), from: nil)
+        if !content.isFlipped { p.y = content.bounds.height - p.y }
+        return p
     }
 
     static func window(typingIn frame: CGRect) -> NSWindow? {
@@ -85,8 +92,7 @@ enum SearchFocus {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
             guard let active, let window = event.window, let content = window.contentView, isTyping(in: window, at: active.frame) else { return event }
-            var p = content.convert(event.locationInWindow, from: nil)
-            if !content.isFlipped { p.y = content.bounds.height - p.y }
+            let p = swiftUIPoint(event.locationInWindow, in: window, content: content)
             if !active.frame.insetBy(dx: -3, dy: -3).contains(p) { window.makeFirstResponder(nil) }
             return event
         }

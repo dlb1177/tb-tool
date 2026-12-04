@@ -23,10 +23,17 @@ struct PageHeader<Controls: View>: View {
             // In a small window the title keeps this much; past that the page scrolls sideways.
             .frame(minWidth: 150, alignment: .leading)
             Spacer(minLength: 12)
-            controls()
+            // The buttons are laid out first and the title gets what is left, so a row that
+            // doesn't fit runs on past the right edge (where the page scrolls to it).
+            HStack(spacing: 12) { controls() }
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        // When the buttons don't fit (a narrow window, or zoomed in), what's left over goes off
+        // the right edge, not both, so the title stays in view.
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -855,8 +855,7 @@ struct BinderView: View {
         }
         switch event.type {
         case .leftMouseDown:
-            var p = content.convert(event.locationInWindow, from: nil)
-            if !content.isFlipped { p.y = content.bounds.height - p.y }
+            let p = SearchFocus.swiftUIPoint(event.locationInWindow, in: window, content: content)
             screen.pressed = screen.rowFrames.first { $0.value.contains(p) }.map { ($0.key, event.locationInWindow) }
             return event
         case .leftMouseUp:
