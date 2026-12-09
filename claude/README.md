@@ -30,20 +30,23 @@ The rest of this page is the same setup by hand, and the detail of what the serv
 
 ## Where the server is
 
-`./build_app.sh` puts it inside the app, beside `tbcli`:
+`./build_app.sh` puts it inside the app, in its `Helpers` folder:
 
 ```text
-/Applications/TB Tool.app/Contents/MacOS/tbmcp
+/Applications/TB Tool.app/Contents/Helpers/tbmcp
 ```
 
 That path assumes the app is in Applications. If you keep it somewhere else, use that path in
-everything below. `swift build` also makes it, as `.build/debug/tbmcp`.
+everything below. (It is in `Helpers`, not `MacOS`, because the Mac takes a program in `MacOS`
+for the app itself: there, TB Tool bounced in the Dock each time Claude started the server.
+If Claude was connected by a version before this change, press **Update** in Tools, or change
+`MacOS` to `Helpers` in the path by hand.) `swift build` also makes it, as `.build/debug/tbmcp`.
 
 Claude starts the program itself and talks to it over stdin and stdout. You never run it by
 hand, except to check it is there:
 
 ```bash
-"/Applications/TB Tool.app/Contents/MacOS/tbmcp" --version
+"/Applications/TB Tool.app/Contents/Helpers/tbmcp" --version
 ```
 
 ### Options
@@ -64,7 +67,7 @@ hand, except to check it is there:
    {
      "mcpServers": {
        "tb-tool": {
-         "command": "/Applications/TB Tool.app/Contents/MacOS/tbmcp",
+         "command": "/Applications/TB Tool.app/Contents/Helpers/tbmcp",
          "args": ["--root", "/Users/you/Clients"]
        }
      }
@@ -77,14 +80,14 @@ hand, except to check it is there:
    a new chat.
 
 If they don't appear, look at `~/Library/Logs/Claude/mcp*.log`. The server writes one line
-there when it starts (`tbmcp 2.1.2 ready: 60 tools`), and nothing else unless something is
+there when it starts (`tbmcp 2.1.3 ready: 60 tools`), and nothing else unless something is
 wrong.
 
 ## Connect it to Claude Code
 
 ```bash
 claude mcp add --transport stdio --scope user tb-tool -- \
-  "/Applications/TB Tool.app/Contents/MacOS/tbmcp" --root "/Users/you/Clients"
+  "/Applications/TB Tool.app/Contents/Helpers/tbmcp" --root "/Users/you/Clients"
 ```
 
 `--scope user` makes it available in every project; leave it out to add it to the current
@@ -97,7 +100,7 @@ To share it with a project instead, put the same thing in a `.mcp.json` at the p
 {
   "mcpServers": {
     "tb-tool": {
-      "command": "/Applications/TB Tool.app/Contents/MacOS/tbmcp",
+      "command": "/Applications/TB Tool.app/Contents/Helpers/tbmcp",
       "args": ["--root", "/Users/you/Clients"]
     }
   }
@@ -198,7 +201,7 @@ The server speaks newline-delimited JSON-RPC 2.0. One line in, one line out:
 
 ```bash
 echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"me","version":"0"}}}' \
-  | "/Applications/TB Tool.app/Contents/MacOS/tbmcp"
+  | "/Applications/TB Tool.app/Contents/Helpers/tbmcp"
 ```
 
 It answers MCP revisions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05 (which begin with

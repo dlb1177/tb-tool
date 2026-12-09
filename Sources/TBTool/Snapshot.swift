@@ -1717,7 +1717,7 @@ enum Snapshotter {
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try? Data(#"{"mcpServers": {"files": {"command": "npx", "args": ["-y", "files"]}}}"#.utf8).write(to: ClaudeSetup.desktopConfig(home: home))
                 UserDefaults.standard.set("/Users/jordan/Clients", forKey: "claude.root")
-                ClaudeConnect.serverShown = URL(fileURLWithPath: "/Applications/TB Tool.app/Contents/MacOS/tbmcp")
+                ClaudeConnect.serverShown = URL(fileURLWithPath: "/Applications/TB Tool.app/Contents/Helpers/tbmcp")
                 model.selection = .consolidated
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { model.selection = .tools }
             }))

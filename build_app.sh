@@ -16,11 +16,13 @@ PRODUCTS="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path 2>
 
 echo "▸ Assembling ${APP}…"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources"
 cp "$PRODUCTS/TBTool" "$APP/Contents/MacOS/TBTool"
 cp "$PRODUCTS/tbcli" "$APP/Contents/MacOS/tbcli"
-# The MCP server Claude talks to (see claude/README.md).
-cp "$PRODUCTS/tbmcp" "$APP/Contents/MacOS/tbmcp"
+# The MCP server Claude talks to (see claude/README.md). It goes in Helpers, not MacOS: the Mac
+# takes a program in MacOS for the app itself, so each time Claude started the server TB Tool
+# bounced in the Dock as if it were opening.
+cp "$PRODUCTS/tbmcp" "$APP/Contents/Helpers/tbmcp"
 # The skill that goes with it, for Tools ▸ Install for Claude Code and Save as ZIP.
 mkdir -p "$APP/Contents/Resources/claude"
 cp -R claude/tb-tool "$APP/Contents/Resources/claude/tb-tool"

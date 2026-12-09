@@ -18,12 +18,18 @@ enum ClaudeConnect {
     /// Pictures for the manual show the server where the released app has it.
     static var serverShown: URL?
 
-    /// The MCP server that comes with this copy of the app (beside the app's own program).
+    /// The MCP server that comes with this copy of the app: in the app's Helpers folder, or
+    /// beside the program in a development build. It is kept out of Contents/MacOS because the
+    /// Mac takes a program there for the app itself: each time Claude started the server, TB Tool
+    /// bounced in the Dock as if it were opening.
     static var server: URL? {
         if let shown = serverShown { return shown }
         guard let folder = Bundle.main.executableURL?.deletingLastPathComponent() else { return nil }
-        let url = folder.appendingPathComponent("tbmcp")
-        return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
+        let places = [
+            folder.deletingLastPathComponent().appendingPathComponent("Helpers").appendingPathComponent("tbmcp"),
+            folder.appendingPathComponent("tbmcp"),
+        ]
+        return places.first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 
     /// The skill's folder (`tb-tool`, holding SKILL.md): in the app's Resources, or beside a
