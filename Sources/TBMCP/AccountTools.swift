@@ -10,7 +10,7 @@ extension MCPServer {
     var accountTools: [Tool] {
         [
             Tool("tb_add_account", "Add an Account", .write,
-                 "Adds an account to the shared chart, so every trial balance can use it. Its type (asset, liability, equity, revenue, expense) is its grouping's; with no grouping it is guessed from the number or name until one is assigned.",
+                 "Adds an account to the shared chart, so every trial balance can use it. Its type (asset, liability, equity, revenue, expense) is its grouping's; with no grouping it is guessed from the number or name until one is assigned. The memo side of a book-to-tax (M-1) entry goes in the memo grouping (MEM), numbered M-1.01, M-1.02 and so on unless the file's other memo accounts are numbered another way.",
                  [Common.file,
                   req("name", Schema.string("The account's name.")),
                   opt("number", Schema.string("The account's number. May be left out for an account known by name alone.")),

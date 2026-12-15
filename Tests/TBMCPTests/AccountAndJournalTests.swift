@@ -35,6 +35,20 @@ final class AccountAndJournalTests: ServerTestCase {
         XCTAssertTrue(try onRefused("tb_update_account", ["account": "51205"]).contains("Give a new number"))
     }
 
+    /// The way the instructions say to post a book-to-tax difference: only tax income moves.
+    func testAMemoAccountMadeHereKeepsTheEntryInTaxIncome() throws {
+        try sampleFile()
+        let text = try on("tb_add_account", ["number": "M-1.01", "name": "Guaranteed Payment M-1", "grouping": "MEM"])
+        XCTAssertTrue(text.hasPrefix("Added account M-1.01 Guaranteed Payment M-1 (id M-1.01, asset, in "), text)
+        let before = Ledger(try engagement)
+        try on("tb_post_entry", ["type": "tax-only", "trial_balance": "Ashford", "description": "Guaranteed Payment M-1",
+                                 "lines": [["account": "M-1.01", "debit": 40], ["account": "40000", "credit": 40]]])
+        let after = Ledger(try engagement)
+        XCTAssertEqual(after.netIncome(.book, entity: "ashford"), before.netIncome(.book, entity: "ashford"))
+        XCTAssertEqual(after.netIncome(.tax, entity: "ashford"), before.netIncome(.tax, entity: "ashford") + Money(cents: 40_00))
+        XCTAssertTrue(try on("tb_accounts", ["grouping": "MEM"]).contains("M-1.01"))
+    }
+
     func testDeleteAccountsNeedsForceWhenInUse() throws {
         try sampleFile()
         try on("tb_add_account", ["number": "51999", "name": "Suspense"])

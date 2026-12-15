@@ -48,7 +48,7 @@ final class ProtocolTests: ServerTestCase {
         XCTAssertEqual(info["version"] as? String, MCPServer.serverVersion)
         let instructions = try XCTUnwrap(result["instructions"] as? String)
         XCTAssertGreaterThan(instructions.components(separatedBy: "\n\n").count, 2, "a few paragraphs")
-        for word in ["tb_find_files", "tb_check", "Claude (MCP)", "TB Backups", "Trash"] { XCTAssertTrue(instructions.contains(word), word) }
+        for word in ["tb_find_files", "tb_check", "memo grouping (MEM)", "M-1.01", "Claude (MCP)", "TB Backups", "Trash"] { XCTAssertTrue(instructions.contains(word), word) }
     }
 
     func testNotificationsAreNeverAnswered() throws {

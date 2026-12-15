@@ -153,6 +153,29 @@ the file and the standard binder folders.
   references.
 - `tb_account_activity` shows how one account got from unadjusted to tax.
 
+**Book-to-tax (M-1) differences.** Post a `tax-only` entry between the income or expense account
+and a memo account:
+
+```json
+"type": "tax-only",
+"description": "Prepaid Rent M-1",
+"lines": [
+  { "account": "M-1.01", "debit": "1500.00" },
+  { "account": "40000", "credit": "1500.00" }
+]
+```
+
+- The memo account belongs in the memo grouping (`MEM`). That makes it a balance sheet account
+  (asset), so it stays out of net income and the entry changes income on the tax basis. Never put
+  an income or expense account there: it would leave net income too.
+- Look for the file's memo accounts first (`tb_accounts`, grouping `MEM`) and use the one that is
+  there for the same difference.
+- For a new one, `tb_add_account` with `grouping` `MEM`. Number it the way the file's others are;
+  in a file with none, start at `M-1.01`, then `M-1.02`. Name it for the difference and end with
+  "M-1": "Prepaid Rent M-1", "Guaranteed Payment M-1".
+- Then check net income on both bases with `tb_summary`: book should not move, and tax should
+  move by the entry.
+
 ### File workpapers
 
 - `tb_binder_tree` lists the binder with indexes, placeholders, sign-off marks and alerts.
