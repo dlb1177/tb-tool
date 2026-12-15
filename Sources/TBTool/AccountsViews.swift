@@ -679,7 +679,7 @@ struct GroupingSheet: View {
                         if !draft.typeChosen { Text("Choose…").tag("") }
                         ForEach(AccountType.allCases, id: \.self) { Text($0.label).tag($0.rawValue) }
                         Divider()
-                        Text("Any type (a memo line)").tag("any")
+                        Text("Any type").tag("any")
                     }
                     .help("The type of every account in this grouping. An account's type is never set on the account itself: it is whatever its grouping says.")
                 }

@@ -37,6 +37,21 @@ extension Engagement {
         alignTypes(ofAccounts: Set(accounts.map(\.id)))
     }
 
+    /// How a file says a grouping takes any type.
+    static let anyType = "any"
+
+    /// The type of a grouping as a file or a sheet gives it. The built-in memo line was "any type"
+    /// until version 2.1.4, and was written with its type left out: its accounts kept the type guessed
+    /// from their name, often expense, which put them in net income. Left out, it now takes the
+    /// built-in type. "Any type" chosen for it since then is written as `any`, and is kept.
+    static func readType(_ type: AccountType?, written: String, id: String, code: String, parent: String?) -> AccountType? {
+        guard type == nil, written.trimmed.isEmpty, parent == nil, id == memoLine?.id,
+              code.caseInsensitiveCompare(memoLine?.code ?? "") == .orderedSame else { return type }
+        return memoLine?.type
+    }
+
+    private static let memoLine = DefaultGroupings.list.first { $0.id == "MEM" }
+
     /// For lists written before groupings had account types: a grouping that is in the built-in
     /// list (same id and code) takes the built-in type. Others are left as "any type".
     public static func fillingStandardTypes(_ list: [Grouping]) -> [Grouping] {

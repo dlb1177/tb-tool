@@ -100,7 +100,9 @@ public enum DefaultGroupings {
         add(sectionL, "L20", "OTHER LIABILITIES", .liability)
         add(sectionL, "L21", "PARTNER CAPITAL", .equity)
 
-        add(sectionOther, "MEM", "MEMO ACCOUNT", nil)
+        // A memo account carries a book-to-tax (M-1) entry's other side. It is a balance sheet account,
+        // so it stays out of net income: as an expense it would cancel the entry on the tax basis.
+        add(sectionOther, "MEM", "MEMO ACCOUNT", .asset)
         // Kept the way every list is kept: by code within each section, subgroups by name.
         return Engagement.tidiedGroupings(out)
     }()

@@ -114,7 +114,8 @@ final class ReadToolTests: ServerTestCase {
         text = try on("tb_trial_balance", ["trial_balance": "consolidated", "basis": "unadjusted", "limit": 2])
         XCTAssertTrue(text.hasPrefix("Combined Trial Balance — Unadjusted"), text)
         XCTAssertTrue(text.contains("Account\tName\tGrp\tAshford\tParent\tCombined\n"), text)
-        XCTAssertTrue(text.contains("\tNet income (loss)\t\t34793.51\t56864.14\t91657.65"), text)
+        // The Parent's only income is equity in earnings, which the sample puts in the memo line: not income.
+        XCTAssertTrue(text.contains("\tNet income (loss)\t\t34793.51\t0.00\t34793.51"), text)
 
         XCTAssertTrue(try onRefused("tb_trial_balance", ["by_grouping": true]).contains("tb_grouping_report"))
         XCTAssertTrue(try onRefused("tb_trial_balance", ["trial_balance": "Dover"]).contains("This file has: Ashford, Parent"))

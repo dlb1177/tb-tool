@@ -195,7 +195,11 @@ public enum Store {
             JSONField("section", .string(g.section)),
         ]
         if let parent = g.parent { fields.append(JSONField("parent", .string(parent))) }
-        if let type = g.type { fields.append(JSONField("type", .string(type.rawValue))) }
+        if let type = g.type {
+            fields.append(JSONField("type", .string(type.rawValue)))
+        } else if g.parent == nil {
+            fields.append(JSONField("type", .string(Engagement.anyType)))
+        }
         return .object(fields)
     }
 
@@ -207,8 +211,9 @@ public enum Store {
         let name = o.optString("name")
         let id = o.optString("id", default: code.isEmpty ? name : code)
         guard !id.isEmpty else { throw TBError("\(path): a grouping needs an id, a code or a name.") }
+        let type = o.optString("type")
         return Grouping(id: id, code: code, name: name, section: o.optString("section", default: defaultSection), parent: parent,
-                        type: AccountType(rawValue: o.optString("type")))
+                        type: Engagement.readType(AccountType(rawValue: type), written: type, id: id, code: code, parent: parent))
     }
 
     // MARK: Decode

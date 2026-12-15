@@ -1071,7 +1071,12 @@ subgroup has no type of its own; it uses its grouping's. Every account in a grou
 grouping's type, always. Changing a grouping's type changes the type of every account in it,
 and the editor tells you how many before you save.
 
-*Any type* is there for a memo line that holds accounts of every kind. Accounts in such a
+**The memo line.** `MEM · MEMO ACCOUNT` gives its accounts the type asset, so the memo side of a
+book-to-tax (M-1) entry is a balance sheet account and stays out of net income. Keep income and
+expense accounts out of it, or they leave net income too. In a file from before version 2.1.4,
+whose memo line had no type, it takes this one when the file is opened.
+
+*Any type* is there for a grouping that holds accounts of every kind. Accounts in such a
 grouping keep the provisional type they were imported with.
 
 When a file is opened whose accounts say otherwise (one from an earlier version of the app, or
@@ -1135,7 +1140,7 @@ The Grouping List screen's **List** menu:
 - **Manage Standard Lists…**: opens the app's settings.
 
 In a sheet you write by hand, add an **Account Type** column (Asset, Liability, Equity,
-Revenue, Expense, or blank for any). Give a subgroup a **Subgroup Of** column holding its
+Revenue, Expense, or Any). Give a subgroup a **Subgroup Of** column holding its
 grouping's code or ID, and leave its own code blank if you like. Rows that share a code are brought in as
 one grouping with subgroups, because a code is used once.
 
@@ -2241,7 +2246,7 @@ entities, entries, accounts or groupings are not.
 | `code` | The code shown. Unique across the list. May be empty on a subgroup. |
 | `name`, `section` | As shown. |
 | `parent` | Optional. On a subgroup, the id of its grouping. |
-| `type` | Optional. The account type of every account in the grouping: `asset`, `liability`, `equity`, `revenue` or `expense`. Left out for "any type", and on a subgroup (which uses its grouping's). In a file older than version 4, groupings from the built-in list take the built-in types when the file is opened. |
+| `type` | Optional. The account type of every account in the grouping: `asset`, `liability`, `equity`, `revenue` or `expense`, or `any` for any type. Left out on a subgroup (which uses its grouping's). Left out on a grouping it also means any type, except on the built-in memo line (`MEM`), which is then an asset. In a file older than version 4, groupings from the built-in list take the built-in types when the file is opened. |
 
 **A sign-off**
 

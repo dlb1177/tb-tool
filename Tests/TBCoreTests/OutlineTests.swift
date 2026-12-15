@@ -293,11 +293,74 @@ final class OutlineTests: XCTestCase {
         XCTAssertEqual(Reports(old).groupingSummary(basis: .book, detail: true).rows.map(\.id), Reports(e).groupingSummary(basis: .book, detail: true).rows.map(\.id))
     }
 
+    // MARK: Memo accounts
+
+    /// A guaranteed payment added back for tax: the entry's other side is a memo (M-1) account whose
+    /// name says nothing of its type, so it was guessed to be an expense and cancelled the entry.
+    private func memoFile() throws -> Engagement {
+        var e = Engagement(name: "Memo", periodEnd: "2025-12-31", groupings: DefaultGroupings.list)
+        e.accounts = [Account(number: "1000", name: "Cash", grouping: "L01"),
+                      Account(number: "4000", name: "Interest Income", grouping: "K05"),
+                      Account(number: "6000", name: "Guaranteed Payments", grouping: "K13W"),
+                      Account(number: "TAX-GP", name: "Guaranteed Payment M-1")]
+        var fund = Entity(id: "fund", name: "Fund")
+        fund.balances = [Balance(account: "1000", amount: Money(cents: 60_00)), Balance(account: "4000", amount: Money(cents: -100_00)),
+                         Balance(account: "6000", amount: Money(cents: 40_00))]
+        e.entities = [fund]
+        e.journalEntries = [JournalEntry(number: "TJE-1", type: .taxOnly, date: "2025-12-31", description: "Guaranteed payment M-1", lines: [
+            JELine(entity: "fund", account: "TAX-GP", amount: Money(cents: 40_00)),
+            JELine(entity: "fund", account: "6000", amount: Money(cents: -40_00)),
+        ])]
+        return e
+    }
+
+    func testAMemoAccountStaysOutOfNetIncome() throws {
+        var e = try memoFile()
+        XCTAssertEqual(e.account("TAX-GP")?.type, .expense)  // the guess, until it is grouped
+        XCTAssertEqual(Ledger(e).netIncome(.tax, entity: "fund"), Money(cents: 60_00))
+        XCTAssertEqual(e.setGrouping("MEM", forAccounts: ["TAX-GP"]), 1)
+        XCTAssertEqual(e.account("TAX-GP")?.type, .asset)
+        XCTAssertEqual(Ledger(e).netIncome(.book, entity: "fund"), Money(cents: 60_00))
+        XCTAssertEqual(Ledger(e).netIncome(.tax, entity: "fund"), Money(cents: 100_00))
+        XCTAssertEqual(Ledger(e).consolidatedNetIncome(.tax), Money(cents: 100_00))
+        XCTAssertTrue(Ledger(e).imbalance(.tax, entity: "fund").isZero)
+    }
+
+    func testTheMemoLineOfAnEarlierFileTakesTheBuiltInType() throws {
+        var e = try memoFile()
+        e.setGrouping("MEM", forAccounts: ["TAX-GP"])
+        // As versions before 2.1.4 wrote it: no type on the memo line, and the account an expense.
+        let now = String(data: Store.encode(e), encoding: .utf8)!
+        let memo = "\"name\": \"MEMO ACCOUNT\", \"section\": \"Other Accounts\""
+        let earlier = now.replacingOccurrences(of: memo + ", \"type\": \"asset\"", with: memo)
+            .replacingOccurrences(of: "\"name\": \"Guaranteed Payment M-1\", \"type\": \"asset\"", with: "\"name\": \"Guaranteed Payment M-1\", \"type\": \"expense\"")
+        let written = try Store.decode(Data(earlier.utf8), aligningTypes: false)
+        XCTAssertEqual(written.account("TAX-GP")?.type, .expense)
+        XCTAssertFalse(earlier.contains(memo + ", \"type\""))
+        let opened = try Store.decode(Data(earlier.utf8))
+        XCTAssertEqual(opened.groupingType("MEM"), .asset)
+        XCTAssertEqual(opened.account("TAX-GP")?.type, .asset)
+        XCTAssertEqual(Ledger(opened).netIncome(.tax, entity: "fund"), Money(cents: 100_00))
+
+        // "Any type" chosen for it is kept, in the file and in an exported list.
+        var any = e
+        any.groupings[any.groupings.firstIndex { $0.id == "MEM" }!].type = nil
+        XCTAssertNil(try Store.decode(Store.encode(any)).groupingType("MEM"))
+        let list = GroupingTransfer.list(of: any)
+        XCTAssertEqual(try GroupingTransfer.decodeJSON(GroupingTransfer.json(list), name: "x").groupings, any.groupings)
+        let rows = [["Section", "Code", "Name", "Account Type"], ["Other Accounts", "MEM", "MEMO ACCOUNT", "Any"], ["Other Accounts", "X1", "MINE", ""]]
+        XCTAssertEqual(try GroupingTransfer.fromTable(rows, name: "x").groupings.map(\.type), [nil, nil])
+        // A sheet exported before says nothing, and takes the built-in type; one of your own doesn't.
+        let blank = rows.map { $0.map { $0 == "Any" ? "" : $0 } }
+        XCTAssertEqual(try GroupingTransfer.fromTable(blank, name: "x").groupings.map(\.type), [.asset, nil])
+        XCTAssertTrue(GroupingTransfer.csv(list).contains("MEM,MEMO ACCOUNT,Any,MEM"))
+    }
+
     // MARK: Groupings and account types go together
 
     func testGroupingsCarryAnAccountTypeAndAccountsFollowIt() throws {
         var e = try sample()
-        // The built-in list says what belongs where; a subgroup uses its grouping's type; a memo line takes anything.
+        // The built-in list says what belongs where; a subgroup uses its grouping's type.
         XCTAssertEqual(e.groupingType("L01"), .asset)
         XCTAssertEqual(e.groupingType("L15"), .liability)
         XCTAssertEqual(e.groupingType("L21"), .equity)
@@ -305,8 +368,8 @@ final class OutlineTests: XCTestCase {
         XCTAssertEqual(e.groupingType("815"), .expense)
         XCTAssertNil(e.grouping("815-MGMT")?.type)
         XCTAssertEqual(e.groupingType("815-MGMT"), .expense)
-        XCTAssertNil(e.groupingType("MEM"))
-        XCTAssertTrue(DefaultGroupings.list.filter { $0.parent == nil && $0.type == nil }.map(\.id) == ["MEM"])
+        XCTAssertEqual(e.groupingType("MEM"), .asset)
+        XCTAssertEqual(DefaultGroupings.list.filter { $0.parent == nil && $0.type == nil }, [])
 
         // Putting an account in a grouping gives it the grouping's type.
         XCTAssertEqual(e.account("51040")?.type, .expense)
@@ -314,12 +377,15 @@ final class OutlineTests: XCTestCase {
         XCTAssertEqual(e.account("51040")?.type, .asset)
         XCTAssertEqual(e.setGrouping("815-MGMT", forAccounts: ["51040"]), 1)
         XCTAssertEqual(e.account("51040")?.type, .expense)
-        XCTAssertEqual(e.setGrouping("MEM", forAccounts: ["51040"]), 0)          // any type: left alone
+        _ = try e.addGrouping(code: "X0", name: "ANYTHING", section: DefaultGroupings.sectionOther)
+        XCTAssertEqual(e.setGrouping("X0", forAccounts: ["51040"]), 0)           // any type: left alone
         XCTAssertEqual(e.setGrouping(nil, forAccounts: ["51040"]), 0)
         XCTAssertEqual(e.account("51040")?.type, .expense)
         _ = e.applyGroupingMap(csv: "49600,L08\n")
         XCTAssertEqual(e.account("49600")?.type, .asset)
         XCTAssertEqual(e.issues(), [])
+
+        try e.deleteGrouping("X0")
 
         // A new grouping is given its type; a subgroup never has one of its own.
         let deposits = try e.addGrouping(code: "L18", name: "TENANT DEPOSITS", section: DefaultGroupings.sectionL, type: .liability)

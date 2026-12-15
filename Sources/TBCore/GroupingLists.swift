@@ -63,7 +63,7 @@ public enum GroupingTransfer {
         var t = ReportTable(title: "", subtitle: "", sheetName: "Groupings", flat: true,
                             columns: ["Section", "Code", "Name", "Account Type", "ID", "Subgroup Of"].map { .text($0, 100) })
         for g in list.groupings {
-            t.rows.append(ReportRow(id: g.id, cells: [g.section, g.code, g.name, g.type?.label ?? "", g.id, g.parent ?? ""].map { .text($0) }))
+            t.rows.append(ReportRow(id: g.id, cells: [g.section, g.code, g.name, g.type?.label ?? (g.parent == nil ? "Any" : ""), g.id, g.parent ?? ""].map { .text($0) }))
         }
         return Exporter.csv(t)
     }
@@ -156,8 +156,9 @@ public enum GroupingTransfer {
             // A subgroup may leave its code blank; everything else needs a code and a name.
             if n.isEmpty || (c.isEmpty && under.isEmpty) { continue }
             let own = cell(id).isEmpty ? (c.isEmpty ? "\(under)/\(Engagement.slug(n).uppercased())" : c) : cell(id)
-            out.append(Grouping(id: own, code: c, name: n, section: lastSection, parent: under.isEmpty ? nil : under,
-                                type: AccountType.parse(cell(type))))
+            let parent = under.isEmpty ? nil : under
+            out.append(Grouping(id: own, code: c, name: n, section: lastSection, parent: parent,
+                                type: Engagement.readType(AccountType.parse(cell(type)), written: cell(type), id: own, code: c, parent: parent)))
         }
         guard !out.isEmpty else { throw TBError("\(name): no groupings found. Each row needs a code and a name.") }
         out = unique(out)
